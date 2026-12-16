@@ -1,0 +1,29 @@
+# Proprietary local discovery engines & private experiments (NEVER publish)
+rust/
+engine/
+private/
+search/
+scratch/
+dist/
+*.local.*
+
+# Build artifacts & caches
+lean/.lake/
+lean/actual.txt
+*.o
+verify_c99
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX auxiliary files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/figures/*.png

@@ -1,0 +1,546 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  pdftitle={A New World Record for the Hadamard Maximal Determinant Problem at Order 51 with End-to-End Formal Verification in Lean 4},
+  pdfauthor={Ivan Besevic},
+  pdfsubject={Hadamard Maximal Determinant Problem; Ehlich Bound; Formal Verification; Lean 4},
+  pdfkeywords={Hadamard maximal determinant, order 51, Ehlich bound, block-circulant matrices, Lean 4, Mathlib, formal verification}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\degthree}{deg_3}
+
+\title{\textbf{A New World Record for the Hadamard Maximal Determinant Problem\\
+at Order $51$ with End-to-End Formal Verification in Lean~4}}
+
+\author{Ivan Be\v{s}evi\'{c}\thanks{Email: \href{mailto:b.ivan.fr@gmail.com}{\texttt{b.ivan.fr@gmail.com}}. ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}.}\\
+\small Independent Researcher}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct and formally verify an explicit $51 \times 51$ matrix $M_{51} \in \{-1, +1\}^{51 \times 51}$ establishing a new world record for the Hadamard maximal determinant problem at order $n = 51$:
+\begin{align*}
+  \abs{\det M_{51}} &= 2^{98} \cdot 3^{29}, \\
+  D(M_{51}) := \frac{\abs{\det M_{51}}}{2^{50}} &= 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248 = 2916 \cdot 12^{23}.
+\end{align*}
+This improves the October 2026 reinforcement-learning world record of Butbaia, Gukov, et al.\ (\texttt{arXiv:2608.22518}), namely $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$, by $+8.672380\%$, and improves William Orrick's archived 2019 record by $+12.046955\%$, raising the Ehlich ratio $R_E = D / E_{51}$ from $0.877569$ to $0.953675$ and crossing the $95\%$ Ehlich threshold at $n = 51$ for the first time.
+The witness $M_{51}$ is compactly specified by $179$ free bits through a $\Z_3 \times \Z_5$ block-circulant decomposition and realizes an exact $4$-block Ehlich Gram matrix $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$.
+We further uncover a subtle structural phenomenon: although $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$, the column Gram matrix $M_{51}^\top M_{51}$ is switching-equivalent to $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$; nevertheless, $M_{51}$ and $M_{51}^\top$ are genuinely Hadamard-inequivalent, as witnessed by their $4$-way row profiles on the unique size-$6$ Ehlich block ($\{3^{15}\}$ versus $\{3^{10}, 21^5\}$).
+
+Every claim---including the general $4$-block Ehlich determinant theorem via block Schur complement, the soundness of a $64$-bit SWAR popcount checker, the exact Gram identity, the existential determinant record, the $\Z_3 \times \Z_5$ generator identity, and the Hadamard inequivalence of $M_{51}$ and $M_{51}^\top$---is formally verified end-to-end inside the Lean~4.37.0 + Mathlib~v4.37.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and axioms strictly confined to \texttt{[propext, Classical.choice, Quot.sound]}.
+Three additional independent read-only verifiers (zero-dependency Python exact Bareiss, C99 $10$-prime $310$-bit CRT, and pure-stdlib Julia \texttt{BigInt} Bareiss) confirm $\det M_{51} = +2^{98}\cdot 3^{29}$ directly without any Gram shortcut.
+We conclude with a structural census across $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$), explaining the periodic autocorrelation saturation of bordered $2$-circulant constructions and identifying three algebraically feasible open Frobenius Ehlich targets at $n = 71, 87, 107$.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Let $g(n)$ denote the maximum value of $\abs{\det X}$ over all $n \times n$ sign matrices $X \in \{-1, +1\}^{n \times n}$, and let $D(X) := \abs{\det X} / 2^{n-1}$ be the standard normalized determinant (which is always a nonnegative integer, equal to the absolute determinant of the associated $(0,1)$-matrix of order $n - 1$).
+Hadamard's classical inequality~\cite{Hadamard1893} gives $g(n) \le n^{n/2}$, with equality if and only if $X X^\top = n I_n$, which requires $n \in \{1, 2\}$ or $n \equiv 0 \pmod{4}$.
+For $n \equiv 3 \pmod{4}$, the tightest general upper bound is due to Ehlich~\cite{Ehlich1964} (with independent work by Wojtas~\cite{Wojtas1964} for $n \equiv 2 \pmod{4}$ and Barba~\cite{Barba1933} for $n \equiv 1 \pmod{4}$).
+Ehlich proved that every $n \times n$ sign matrix with $n \equiv 3 \pmod{4}$ satisfies
+\begin{equation}\label{eq:ehlich-bound}
+  \det(X X^\top) \;\le\; \max_{1 \le s \le n} \det G_{\mathrm{Ehlich}}(r_1, \dots, r_s),
+\end{equation}
+where the maximum is achieved when the block sizes $r_1, \dots, r_s$ are as nearly equal as possible ($\abs{r_a - r_b} \le 1$, $\sum_{a=1}^s r_a = n$) and the symmetric integer matrix $G_{\mathrm{Ehlich}}(r_1, \dots, r_s)$ has diagonal entries $n$, intra-block off-diagonal entries $+3$, and inter-block off-diagonal entries $-1$.
+Denoting by $E_n := \max_s \sqrt{\det G_{\mathrm{Ehlich}}} / 2^{n-1}$ the normalized Ehlich bound, we measure the quality of any witness $X$ by its Ehlich ratio $R_E(X) := D(X) / E_n \in [0, 1]$.
+
+At order $n = 51 = 4 \cdot 12 + 3$, the global maximum in~\eqref{eq:ehlich-bound} occurs uniquely at $s^* = 6$ with balanced partition $[9, 9, 9, 8, 8, 8]$, yielding
+\begin{equation}\label{eq:E51}
+  E_{51} \;=\; \frac{1}{2^{50}} \sqrt{48^{45} \cdot 84^3 \cdot 80^3 \cdot \frac{53}{140}}
+  \;\approx\; 2.025610242222 \times 10^{28}.
+\end{equation}
+Because $53$ is prime and appears to the first power inside the radical, $\det G_{\mathrm{Ehlich}}([9,9,9,8,8,8])$ is not a perfect square in $\Z$, so $R_E = 1$ is algebraically impossible at $n = 51$.
+Historically, record lower bounds at $n = 51$ came exclusively from bordered $2$-circulant matrices: William Orrick's archived 2019 table~\cite{OrrickWeb} recorded a Type~0 bordered $2$-circulant witness with $D = 17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ ($R_E = 0.851139$), and in October 2026 Butbaia, Gukov, et al.~\cite{ButbaiaGukov2026} used reinforcement learning to discover a Type~2 bordered $2$-circulant witness achieving $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ ($R_E = 0.877569$, a $+3.11\%$ advance over Orrick).
+
+In this work, we leave the bordered $2$-circulant regime entirely and realize an exact $4$-block Ehlich Gram matrix of partition $[15, 15, 15, 6]$ using a $\Z_3 \times \Z_5$ block-circulant construction.
+Our main theorems---each formally proved in Lean~4.37.0 + Mathlib~v4.37.0 without gaps---are summarized as follows.
+
+\begin{theorem}[Order-$51$ Maximal Determinant World Record]\label{thm:main-record}
+There exists an explicit matrix $M_{51} \in \{-1, +1\}^{51 \times 51}$ satisfying $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$ and
+\begin{align*}
+  \abs{\det M_{51}} &= 2^{98} \cdot 3^{29} = 21{,}749{,}834{,}765{,}120{,}955{,}957{,}570{,}033{,}487{,}096{,}215{,}609{,}802{,}752, \\
+  D(M_{51}) &= \frac{\abs{\det M_{51}}}{2^{50}} = 2^{48} \cdot 3^{29} = 2916 \cdot 12^{23} = 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248.
+\end{align*}
+In particular, $R_E(M_{51}) = 0.953675 > 0.95$, surpassing the October 2026 record of Butbaia--Gukov et al.~\cite{ButbaiaGukov2026} by $+8.672380\%$ and Orrick's 2019 record~\cite{OrrickWeb} by $+12.046955\%$.
+\end{theorem}
+
+\begin{theorem}[Compact $\Z_3 \times \Z_5$ Group-Block Generation]\label{thm:generators}
+The $2{,}601$ entries of $M_{51}$ are generated identically from $43$ block vectors totaling $179$ free bits under the $\Z_3 \times \Z_5$ orbit decomposition $51 = 15 + 15 + 15 + 1 + 5$.
+\end{theorem}
+
+\begin{theorem}[Second Hadamard-Inequivalent World-Record Witness]\label{thm:inequiv}
+The transpose $M_{51}^\top \in \{-1, +1\}^{51 \times 51}$ attains the same world-record determinant $\abs{\det M_{51}^\top} = 2^{98} \cdot 3^{29}$ and satisfies $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$.
+Moreover, although $M_{51}^\top M_{51}$ is switching-equivalent to the Ehlich Gram matrix $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$, no signed permutation matrices $P, Q$ satisfy $P M_{51} Q = M_{51}^\top$; hence $M_{51}$ and $M_{51}^\top$ are Hadamard-inequivalent.
+\end{theorem}
+
+Table~\ref{tab:n51-comparison} and Figure~\ref{fig:progression} place $M_{51}$ against prior records and the Ehlich ceilings.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of world-record $51 \times 51$ sign matrices and theoretical ceilings at order $n = 51$.}\label{tab:n51-comparison}
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Construction / Bound & Normalized $D = \abs{\det}/2^{50}$ & $R_E$ & vs.\ Caltech \\
+\midrule
+Orrick (2019, Type~0 2-circ.)~\cite{OrrickWeb} & $17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ & $0.851139$ & $-3.01\%$ \\
+Butbaia--Gukov et al.\ (Oct 2026, RL)~\cite{ButbaiaGukov2026} & $17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ & $0.877569$ & baseline \\
+\textbf{This work ($M_{51}$, $M_{51}^\top$; $[15,15,15,6]$)} & $\mathbf{19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248}$ & $\mathbf{0.953675}$ & $\mathbf{+8.67\%}$ \\
+\midrule
+$4$-block Ehlich optimum $[13,13,13,12]$ & $1.957383 \times 10^{28}$ (non-integer) & $0.966318$ & $+10.11\%$ \\
+Global Ehlich bound $E_{51}$ ($s^*=6$, $[9^3,8^3]$) & $2.025610 \times 10^{28}$ (non-integer) & $1.000000$ & $+13.95\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_n51_record_progression.pdf}
+\caption{Historical progression of maximal determinant lower bounds at order $n = 51$ relative to Ehlich's $s = 6$ upper bound $E_{51}$ (equation~\eqref{eq:E51}). Our $4$-block Ehlich witness $M_{51}$ surpasses both Orrick (2019) and Butbaia--Gukov et al.\ (Oct 2026), exceeding the $95\%$ Ehlich threshold for the first time and reaching $98.69\%$ of the theoretical $4$-block ceiling $[13,13,13,12]$.}\label{fig:progression}
+\end{figure}
+
+\section{Closed-Form Determinant of \texorpdfstring{$4$}{4}-Block Ehlich Gram Matrices}\label{sec:ehlich-det}
+
+A decisive advantage of an exact Ehlich Gram matrix for formal verification is that its determinant reduces algebraically to a tiny $4 \times 4$ integer matrix via a block Schur complement, eliminating any need for $51 \times 51$ rational Gaussian elimination inside the proof assistant kernel.
+
+\begin{definition}[$4$-Block Ehlich Gram Matrix]\label{def:ehlich-gram}
+Let $n \ge 4$ and let $b : \{0, \dots, n-1\} \to \{0, 1, 2, 3\}$ be a block assignment with block sizes $r_c := \abs{\{i : b(i) = c\}}$ for $c \in \{0, 1, 2, 3\}$.
+The associated $4$-block Ehlich Gram matrix $G(n, b) \in \Z^{n \times n}$ is defined by
+\[
+  G(n, b)_{ij} \;=\;
+  \begin{cases}
+    n & \text{if } i = j, \\
+    +3 & \text{if } i \neq j \text{ and } b(i) = b(j), \\
+    -1 & \text{if } b(i) \neq b(j).
+  \end{cases}
+\]
+We also define the $4 \times 4$ integer core matrix $C(n, r) \in \Z^{4 \times 4}$ by
+\[
+  C(n, r)_{cd} \;=\;
+  \begin{cases}
+    (n - 3) + 3 r_c & \text{if } c = d, \\
+    -r_c & \text{if } c \neq d.
+  \end{cases}
+\]
+\end{definition}
+
+\begin{theorem}[General $4$-Block Ehlich Schur Reduction]\label{thm:ehlich-schur}
+For every $n \ge 4$ and every block assignment $b : \{0, \dots, n-1\} \to \{0,1,2,3\}$ with block sizes $r = (r_0, r_1, r_2, r_3)$,
+\begin{equation}\label{eq:schur-det}
+  \det G(n, b) \;=\; (n - 3)^{n - 4}\,\det C(n, r).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Work over $\Q$ and set $\alpha := n - 3 \ge 1$.
+Let $U \in \Q^{n \times 4}$ be the block indicator matrix $U_{i,c} = \mathbf{1}_{b(i) = c}$ and let $B = 4 I_4 - J_4 \in \Q^{4 \times 4}$ (so $B_{cd} = 3$ for $c = d$ and $B_{cd} = -1$ for $c \neq d$).
+Then for all $i, j$,
+\[
+  (U B U^\top)_{ij} = \sum_{c,d=0}^{3} U_{i,c}\, B_{cd}\, U_{j,d} = B_{b(i), b(j)} =
+  \begin{cases}
+    3 & \text{if } b(i) = b(j), \\
+    -1 & \text{if } b(i) \neq b(j),
+  \end{cases}
+\]
+whence $G(n, b) = \alpha I_n + U B U^\top$.
+Moreover, $(U^\top U)_{cd} = \sum_{i=0}^{n-1} \mathbf{1}_{b(i)=c}\mathbf{1}_{b(i)=d} = r_c \delta_{cd}$, so $U^\top U = \diag(r_0, r_1, r_2, r_3)$.
+
+Consider the $(n + 4) \times (n + 4)$ block matrix
+\[
+  K \;:=\;
+  \begin{pmatrix}
+    \alpha I_n & U B \\
+    -U^\top & I_4
+  \end{pmatrix}.
+\]
+Evaluating $\det K$ by the lower-right Schur complement (using $I_4^{-1} = I_4$) yields
+\[
+  \det K \;=\; \det(I_4)\,\det\bigl(\alpha I_n - (UB) I_4^{-1} (-U^\top)\bigr)
+  \;=\; \det(\alpha I_n + U B U^\top) \;=\; \det G(n, b).
+\]
+Evaluating $\det K$ by the upper-left Schur complement (using $(\alpha I_n)^{-1} = \alpha^{-1} I_n$) gives
+\begin{align*}
+  \det K
+  &= \det(\alpha I_n)\,\det\bigl(I_4 - (-U^\top)(\alpha^{-1} I_n)(U B)\bigr) \\
+  &= \alpha^n \det\bigl(I_4 + \alpha^{-1} (U^\top U) B\bigr)
+   = \alpha^n \det\bigl(\alpha^{-1}(\alpha I_4 + \diag(r)\,B)\bigr) \\
+  &= \alpha^{n - 4} \det\bigl(\alpha I_4 + \diag(r)\,B\bigr)
+   = \alpha^{n - 4} \det C(n, r),
+\end{align*}
+since $(\alpha I_4 + \diag(r)\,B)_{cd} = \alpha \delta_{cd} + r_c(4\delta_{cd} - 1) = C(n, r)_{cd}$.
+Equating the two evaluations of $\det K$ and pulling back along the injective embedding $\Z \hookrightarrow \Q$ proves~\eqref{eq:schur-det}.
+\end{proof}
+
+\begin{corollary}[Specialization to Order $51$, Partition {$[15, 15, 15, 6]$}]\label{cor:ehlich-51}
+Let $b_{51} : \{0, \dots, 50\} \to \{0,1,2,3\}$ be defined by $b_{51}(i) = \lfloor (i \bmod 15)/5 \rfloor$ for $0 \le i < 45$ and $b_{51}(i) = 3$ for $45 \le i \le 50$, with block sizes $r = (15, 15, 15, 6)$.
+Then $G_{\mathrm{Ehlich}} := G(51, b_{51})$ satisfies
+\[
+  \det G_{\mathrm{Ehlich}} \;=\; 48^{47} \cdot 45{,}349{,}632 \;=\; 48^{47} \cdot 108^3 \cdot 36 \;=\; \bigl(2^{98} \cdot 3^{29}\bigr)^2.
+\]
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:ehlich-schur}, $\det G_{\mathrm{Ehlich}} = 48^{47} \det C(51, (15,15,15,6))$, where
+\[
+  C(51, (15, 15, 15, 6)) =
+  \begin{pmatrix}
+    93 & -15 & -15 & -15 \\
+    -15 & 93 & -15 & -15 \\
+    -15 & -15 & 93 & -15 \\
+    -6 & -6 & -6 & 66
+  \end{pmatrix}.
+\]
+Writing $C = \diag(108, 108, 108, 72) - (15,15,15,6)^\top (1,1,1,1)$ gives
+\[
+  \det C = 108^3 \cdot 72 \cdot \left(1 - \frac{45}{108} - \frac{6}{72}\right) = 108^3 \cdot 72 \cdot \frac{1}{2} = 108^3 \cdot 36 = 45{,}349{,}632.
+\]
+Since $48 = 2^4 \cdot 3$, $108 = 2^2 \cdot 3^3$, and $36 = 2^2 \cdot 3^2$, we obtain
+\[
+  48^{47} \cdot 108^3 \cdot 36 = 2^{4 \cdot 47 + 6 + 2} \cdot 3^{47 + 9 + 2} = 2^{196} \cdot 3^{58} = \bigl(2^{98} \cdot 3^{29}\bigr)^2. \qedhere
+\]
+\end{proof}
+
+Observe why the partition $[15, 15, 15, 6]$ is arithmetically special: the determinant $\det G_{\mathrm{Ehlich}}$ is a \textbf{perfect square in $\Z$} (a necessary condition for $G_{\mathrm{Ehlich}} = M M^\top$ to admit an integer realization $M \in \Z^{51 \times 51}$), whereas the balanced $4$-block partition $[13, 13, 13, 12]$ fails the square-determinant test.
+
+\section{The \texorpdfstring{$\Z_3 \times \Z_5$}{Z3 x Z5} Block-Circulant Construction of \texorpdfstring{$M_{51}$}{M51}}\label{sec:construction}
+
+Following the group-invariant block-Ehlich paradigm initiated by Tamura~\cite{Tamura2006} (who constructed a $59 \times 59$ Ehlich matrix with partition $[14,14,14,17]$ under the Frobenius group $\Z_7 \rtimes_2 \Z_3$), we prescribe an action of the abelian group $G = \Z_3 \times \Z_5$ on the index set $\{0, \dots, 50\}$ with five orbit classes:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item Three free $\Z_3 \times \Z_5$-orbits ($p \in \{0, 1, 2\}$, size $15$ each): index $i = 15p + 5a + u$ with $a \in \Z_3$, $u \in \Z_5$.
+  \item One trivial fixed orbit ($p = 3$, size $1$): index $i = 45$.
+  \item One $\Z_3$-fixed, $\Z_5$-free orbit ($p = 4$, size $5$): index $i = 46 + u$ with $u \in \Z_5$.
+\end{itemize}
+Writing $\mathrm{coord}(k) = (p, a, u)$ for this decomposition, a matrix $M \in \{-1, +1\}^{51 \times 51}$ is $\Z_3 \times \Z_5$-equivariant if and only if every entry depends solely on the class pair $(p, q)$ and the cyclic differences:
+\begin{equation}\label{eq:z3z5-recon}
+  M_{ij} \;=\;
+  \begin{cases}
+    B_{p, q, (b - a) \bmod 3}\bigl[(v - u) \bmod 5\bigr] & \text{if } p, q \in \{0, 1, 2\}, \\
+    B_{p, q, 0}\bigl[(v - u) \bmod 5\bigr] & \text{if } \{p, q\} \ni 4 \text{ and } 3 \notin \{p, q\}, \\
+    B_{p, q, 0}[0] & \text{if } 3 \in \{p, q\},
+  \end{cases}
+\end{equation}
+where $\mathrm{coord}(i) = (p, a, u)$ and $\mathrm{coord}(j) = (q, b, v)$.
+Counting degrees of freedom gives $9 \cdot 3 \cdot 5 = 135$ bits for the $(p,q) \in \{0,1,2\}^2$ blocks, $6 \cdot 5 + 5 = 35$ bits for the $\Z_5$-circulant border blocks involving class $4$, and $9$ scalar bits involving class $3$, for a total of \textbf{179 free bits} across $43$ blocks.
+
+Under this action, the four Ehlich blocks of $b_{51}$ in Corollary~\ref{cor:ehlich-51} are:
+\begin{align*}
+  \mathcal{B}_0 &= \{0..4, 15..19, 30..34\}, &
+  \mathcal{B}_1 &= \{5..9, 20..24, 35..39\}, \\
+  \mathcal{B}_2 &= \{10..14, 25..29, 40..44\}, &
+  \mathcal{B}_3 &= \{45, 46, 47, 48, 49, 50\}.
+\end{align*}
+Crucially, $\Z_5$ fixes every Ehlich block $\mathcal{B}_c$ setwise while $\Z_3$ permutes $(\mathcal{B}_0, \mathcal{B}_1, \mathcal{B}_2)$ cyclically and fixes $\mathcal{B}_3$.
+Consequently, $G_{\mathrm{Ehlich}}$ is itself $\Z_3 \times \Z_5$-invariant, reducing the Gram condition $M M^\top = G_{\mathrm{Ehlich}}$ to a compact system of periodic cross-correlation identities in the group algebra $\Z[\Z_3 \times \Z_5]$.
+
+Table~\ref{tab:generators} gives all $43$ generator vectors ($179$ bits) of our world-record matrix $M_{51}$ verbatim, making the construction completely self-contained.
+Figure~\ref{fig:matrix-gram} displays the resulting $51 \times 51$ sign matrix $M_{51}$, its reordered row Gram matrix $P M_{51} M_{51}^\top P^\top = G_{\mathrm{Ehlich}}([15,15,15,6])$, and its natural-order column Gram matrix $M_{51}^\top M_{51}$.
+
+\begin{table}[t]
+\centering
+\caption{Complete $179$-bit $\Z_3 \times \Z_5$ generator table for the world-record matrix $M_{51}$ via equation~\eqref{eq:z3z5-recon}. Each string lists $B_{p,q,d}[0\dots\ell-1]$ with \texttt{+} $= +1$ and \texttt{-} $= -1$.}\label{tab:generators}
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}c|ccc|c|c@{}}
+\toprule
+$p \backslash q$ & $q = 0$ ($d = 0,1,2$) & $q = 1$ ($d = 0,1,2$) & $q = 2$ ($d = 0,1,2$) & $q = 3$ & $q = 4$ \\
+\midrule
+$0$ & \texttt{-{}+-{}-+}, \texttt{-{}+-{++}}, \texttt{-{}-++-} & \texttt{-{}-{}-{}-{}-}, \texttt{++++-}, \texttt{-{}+-{++}} & \texttt{-{}-{}-++}, \texttt{++-{}-+}, \texttt{+-+++} & \texttt{+} & \texttt{+-{}-{}-{}-} \\
+$1$ & \texttt{-{}-{}-{}-{}-}, \texttt{-{}-{}-+-}, \texttt{++++-} & \texttt{-{}-++-}, \texttt{-++++}, \texttt{+++-{}-} & \texttt{+-{}-+-}, \texttt{-++-+}, \texttt{-++-{}-} & \texttt{+} & \texttt{++-+-} \\
+$2$ & \texttt{-{}-++-}, \texttt{-{}+-{++}}, \texttt{+++-+} & \texttt{+-+-+}, \texttt{-+++-}, \texttt{+-+-{}-} & \texttt{-{}-{}-{}-{}-}, \texttt{+-{}-{}-{}-}, \texttt{+-+++} & \texttt{+} & \texttt{-{}-++-} \\
+$3$ & \texttt{+} & \texttt{+} & \texttt{+} & \texttt{+} & \texttt{+} \\
+$4$ & \texttt{-{}-+++} & \texttt{+-{}-{}-{}-} & \texttt{-++-+} & \texttt{+} & \texttt{+++++} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_matrix_gram_structure.pdf}
+\caption{Visual structure of the world-record witness $M_{51}$. (a)~Sign matrix $M_{51}$ with dashed lines separating the five $\Z_3 \times \Z_5$ orbits ($15, 15, 15, 1, 5$) and dotted lines marking $5 \times 5$ circulant subblocks. (b)~Row Gram matrix reordered into the four Ehlich blocks $[15, 15, 15, 6]$, exhibiting exact values $51$ (diagonal), $+3$ (intra-block), and $-1$ (inter-block). (c)~Column Gram matrix $M_{51}^\top M_{51}$ in natural order, whose off-diagonal entries take all four values $\{-3, -1, +1, +3\}$.}\label{fig:matrix-gram}
+\end{figure}
+
+\section{Non-Self-Duality and Hadamard Inequivalence of \texorpdfstring{$M_{51}$}{M51} and \texorpdfstring{$M_{51}^\top$}{M51 Transpose}}\label{sec:inequiv}
+
+Recall that two $n \times n$ sign matrices $A, B \in \{-1, +1\}^{n \times n}$ are \emph{Hadamard-equivalent} (written $A \sim_H B$) if there exist signed permutation matrices $P, Q$ such that $B = P A Q$, equivalently if there exist permutations $\sigma, \tau \in S_n$ and sign functions $r, c : \{0, \dots, n-1\} \to \{-1, +1\}$ such that
+\begin{equation}\label{eq:had-equiv}
+  B_{ij} \;=\; r(i)\, A_{\sigma(i), \tau(j)}\, c(j) \qquad \text{for all } i, j.
+\end{equation}
+Any Hadamard-equivalent pair has identical absolute determinant $\abs{\det B} = \abs{\det A}$.
+Since $\abs{\det M_{51}^\top} = \abs{\det M_{51}}$, a natural question is whether the transpose $M_{51}^\top$ yields a genuinely distinct equivalence class of maximal-determinant matrices.
+
+Inspection of the column Gram matrix $G_{\mathrm{col}} := M_{51}^\top M_{51}$ reveals a subtle pitfall if one only looks at off-diagonal entries:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item The off-diagonal entries of $G_{\mathrm{row}} = M_{51} M_{51}^\top$ have distribution $\{(-1)^{1890}, (+3)^{660}\}$, whereas those of $G_{\mathrm{col}} = M_{51}^\top M_{51}$ have distribution $\{(-3)^{310}, (-1)^{960}, (+1)^{930}, (+3)^{350}\}$. In particular, $(G_{\mathrm{col}})_{0, 15} = 1 \neq 3 = (G_{\mathrm{row}})_{0, 15}$, so $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$.
+  \item \emph{However}, counting absolute values gives $310 + 350 = 660$ entries of magnitude $3$ and $960 + 930 = 1890$ entries of magnitude $1$ in $G_{\mathrm{col}}$---identical to $G_{\mathrm{row}}$. In fact, direct computation shows that $G_{\mathrm{col}}$ is \emph{switching-equivalent} to $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$: there exists a diagonal sign matrix $D_s$ and a permutation matrix $\Pi$ such that $D_s G_{\mathrm{col}} D_s = \Pi G_{\mathrm{Ehlich}} \Pi^\top$!
+\end{itemize}
+Thus no pairwise Gram invariant (spectrum, clique decomposition of $\abs{G_{ij}} = 3$, or switching class of $M^\top M$) can distinguish $M_{51}$ from $M_{51}^\top$.
+Instead, we separate them completely using a \emph{higher-order} ($4$-way) Hadamard invariant localized to the unique size-$6$ Ehlich block.
+
+\begin{definition}[$3$-Gram Degree and $4$-Way Row Profile]\label{def:invariants}
+For $A \in \{-1, +1\}^{51 \times 51}$, define for each row $i \in \{0, \dots, 50\}$ and each $4$-tuple $(i_1, i_2, i_3, i_4)$:
+\[
+  \degthree(A; i) := \bigl\lvert\{ j \neq i : \abs{(A A^\top)_{ij}} = 3 \}\bigr\rvert, \qquad
+  P_4(A; i_1, i_2, i_3, i_4) := \left\lvert \sum_{k=0}^{50} A_{i_1 k} A_{i_2 k} A_{i_3 k} A_{i_4 k} \right\rvert.
+\]
+\end{definition}
+
+\begin{lemma}[Signed-Permutation Invariance]\label{lem:invariants}
+Suppose $A, B \in \{-1, +1\}^{51 \times 51}$ satisfy~\eqref{eq:had-equiv} with permutations $\sigma, \tau$ and signs $r, c$.
+Then for all $i, i_1, i_2, i_3, i_4 \in \{0, \dots, 50\}$,
+\[
+  \degthree(B; i) = \degthree(A; \sigma(i)) \qquad\text{and}\qquad
+  P_4(B; i_1, i_2, i_3, i_4) = P_4(A; \sigma(i_1), \sigma(i_2), \sigma(i_3), \sigma(i_4)).
+\]
+\end{lemma}
+
+\begin{proof}
+Since $c(k)^2 = 1$ for every $k$ and $\tau$ is a bijection on $\{0, \dots, 50\}$,
+\[
+  (B B^\top)_{ij} = \sum_{k=0}^{50} r(i) r(j) c(k)^2 A_{\sigma(i),\tau(k)} A_{\sigma(j),\tau(k)} = r(i) r(j) (A A^\top)_{\sigma(i), \sigma(j)}.
+\]
+Taking absolute values eliminates $r(i) r(j) = \pm 1$, so $\abs{(B B^\top)_{ij}} = \abs{(A A^\top)_{\sigma(i), \sigma(j)}}$, and the bijection $j \mapsto \sigma(j)$ preserves $\degthree$.
+Similarly, because $c(k)^4 = 1$ and $\abs{r(i_1) r(i_2) r(i_3) r(i_4)} = 1$,
+\[
+  P_4(B; i_1, i_2, i_3, i_4) = \left\lvert r(i_1) r(i_2) r(i_3) r(i_4) \sum_{k=0}^{50} \prod_{t=1}^{4} A_{\sigma(i_t), \tau(k)} \right\rvert = P_4(A; \sigma(i_1), \sigma(i_2), \sigma(i_3), \sigma(i_4)). \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:inequiv}]
+For $M_{51}$, the identity $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}$ gives $\degthree(M_{51}; i) = 5$ if $i \ge 45$ and $\degthree(M_{51}; i) = 14$ if $i < 45$.
+Direct computation on $G_{\mathrm{col}} = M_{51}^\top M_{51}$ gives the identical degree partition: $\degthree(M_{51}^\top; i) = 5$ for $i \in \{45, \dots, 50\}$, and $14$ otherwise.
+Therefore, if~\eqref{eq:had-equiv} held for $A = M_{51}$ and $B = M_{51}^\top$, Lemma~\ref{lem:invariants} would force $\sigma$ to map the unique size-$6$ block $\{45, \dots, 50\}$ onto itself.
+
+Now evaluate $P_4$ on the specific $4$-tuple $(45, 46, 47, 49) \subset \{45, \dots, 50\}$ in $M_{51}^\top$:
+\[
+  P_4(M_{51}^\top; 45, 46, 47, 49) \;=\; 21
+\]
+(in fact, across all $\binom{6}{4} = 15$ distinct $4$-tuples in $\{45, \dots, 50\}$, $M_{51}^\top$ attains the multiset $\{3^{10}, 21^5\}$).
+By Lemma~\ref{lem:invariants}, the four distinct indices $\sigma(45)$, $\sigma(46)$, $\sigma(47)$, and $\sigma(49)$ in $\{45, \dots, 50\}$ would satisfy $P_4(M_{51}; \sigma(45), \sigma(46), \sigma(47), \sigma(49)) = 21$.
+However, all $\binom{6}{4} = 15$ distinct $4$-tuples in $\{45, \dots, 50\}$ of $M_{51}$ satisfy $P_4(M_{51}; a, b, c, d) = 3 \neq 21$, a contradiction.
+Hence $M_{51} \not\sim_H M_{51}^\top$.
+\end{proof}
+
+\section{End-to-End Formal Verification in Lean~4.37.0 and Four-Stack Cross-Check}\label{sec:verification}
+
+To ensure that every algebraic and computational assertion in Theorems~\ref{thm:main-record}--\ref{thm:inequiv} holds with mathematical certainty, we implemented four completely independent verification stacks anchored by a zero-gap Lean~4.37.0 + Mathlib~v4.37.0 formal proof~\cite{deMouraUllrich2021,Mathlib2020}.
+
+\subsection{Pure-Kernel Lean~4.37.0 + Mathlib~v4.37.0 Architecture}
+
+Our Lean library \texttt{Hadamard51} uses Lean~4.37.0's native \texttt{module} system and consists of two modules totaling under $1{,}100$ lines, compiling in $19.8\text{ s}$ on Apple Silicon with $0$ errors and $0$ warnings:
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt]
+  \item \textbf{\texttt{Hadamard51/EhlichDet.lean}:} Formalizes Definition~\ref{def:ehlich-gram} and proves Theorem~\ref{thm:ehlich-schur} via Mathlib's block Schur-complement lemmas \texttt{\small det\_fromBlocks\textsubscript{11}} and \texttt{\small det\_fromBlocks\textsubscript{22}}, together with Corollary~\ref{cor:ehlich-51} (\texttt{\small ehlich\_det\_51}), establishing $\det G_{\mathrm{Ehlich}} = (2^{98} \cdot 3^{29})^2$.
+  \item \textbf{\texttt{Hadamard51/Witness51.lean}:} Packs each $51$-entry row of $M_{51}$ (and $M_{51}^\top$) into a single $64$-bit word (\texttt{UInt64}, upper $13$ bits strictly zero).
+  We define a bit-parallel $64$-bit SWAR popcount \texttt{pop64} and prove its exact soundness (\texttt{\small pop64\_eq\_bitCount}) inside the kernel without \texttt{native\_decide}.
+  From \texttt{\small pop64\_eq\_bitCount}, we prove two exact sign-product identities for any $51$-bit words $a, b, c, d < 2^{51}$:
+  \begin{align*}
+    \sum_{j=0}^{50} \mathrm{entry}(a, j)\,\mathrm{entry}(b, j) &= 51 - 2\cdot\mathrm{pop64}(a \oplus b), \\
+    \sum_{j=0}^{50} \mathrm{entry}(a, j)\,\mathrm{entry}(b, j)\,\mathrm{entry}(c, j)\,\mathrm{entry}(d, j) &= 51 - 2\cdot\mathrm{pop64}(a \oplus b \oplus c \oplus d).
+  \end{align*}
+  The first identity certifies $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}$ (\texttt{\small M\_51\_gram}) and $\degthree(M_{51}^\top; i)$ via kernel \texttt{decide}; the second certifies both $P_4(M_{51}^\top; 45, 46, 47, 49) = 21$ and $P_4(M_{51}; a, b, c, d) = 3$ for all distinct $a,b,c,d \in \{45,\dots,50\}$.
+  Combining \texttt{\small M\_51\_gram} and \texttt{\small ehlich\_det\_51} with \texttt{\small det\_mul} and \texttt{\small det\_transpose} yields $\abs{\det M_{51}} = 2^{98} \cdot 3^{29}$ and the main existential record theorem in Table~\ref{tab:axioms}.
+  Finally, \texttt{\small M\_51\_eq\_generated} certifies entry-by-entry agreement with the $179$-bit $\Z_3 \times \Z_5$ formula~\eqref{eq:z3z5-recon}, while \texttt{\small lean/bind.py} checks byte-for-byte sync with the witness files.
+\end{enumerate}
+
+Running \texttt{\small lake env lean CheckAxioms.lean} audits all eight core theorems (Table~\ref{tab:axioms}): every audited theorem depends strictly on Lean's three standard axioms (\texttt{\small propext}, \texttt{\small Classical.choice}, \texttt{\small Quot.sound}), with zero \texttt{\small sorryAx}, zero \texttt{\small Lean.ofReduceBool}, and zero \texttt{\small Lean.trustCompiler}.
+
+\begin{table}[t]
+\centering
+\caption{Lean~4.37.0 + Mathlib~v4.37.0 kernel axiom audit (\texttt{lean/CheckAxioms.lean} vs.\ \texttt{lean/expected.txt}).}\label{tab:axioms}
+\vspace{4pt}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Certified Lean Theorem & Mathematical Statement & Axiom Footprint \\
+\midrule
+\texttt{ehlichGramInt\_det\_four\_blocks} & $4$-block Ehlich Schur determinant & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{ehlich\_det\_51} & $\det G_{\mathrm{Ehlich}} = (2^{98}\cdot 3^{29})^2$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{pop64\_eq\_bitCount} & Soundness of $64$-bit SWAR popcount & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{M\_51\_gram} & $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15,15,15,6])$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{M\_51\_abs\_det} & $\abs{\det M_{51}} = 2^{98}\cdot 3^{29}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{exists\_hadamard\_maxdet\_record\_n51} & Record $> 2^{50} D_{\mathrm{Caltech}}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{exists\_inequivalent\_transpose\_n51} & $M_{51}^\top$ record and $M_{51} \not\sim_H M_{51}^\top$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{M\_51\_eq\_generated} & $179$-bit $\Z_3 \times \Z_5$ generation & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Four-Stack Independent Cross-Verification and Cryptographic Manifest}
+
+To guard independently against any shared assumption or algebraic shortcut, three read-only verifiers compute $\det M_{51}$ directly from the raw $51 \times 51$ text matrix \texttt{witnesses/M\_51.txt} (without using the Ehlich Gram determinant formula), confirming the exact signed determinant $\det M_{51} = +2^{98} \cdot 3^{29}$ (Table~\ref{tab:stacks}).
+The witness files are pinned in \texttt{witnesses/SHA256SUMS} by their SHA-256 digests:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \texttt{M\_51.txt}: \texttt{\footnotesize d1469da79f32bf18f55a46dd06d682fd7b952489e59d670b438968224038270d}
+  \item \texttt{M\_51\_generators.json}: \texttt{\footnotesize 903b3b44cd675c2ff73afb4f28fe20a217bd6fb6efddc0f5bf7a4d67dea89e15}
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Four independent verification stacks executed both locally and in automated CI.}\label{tab:stacks}
+\vspace{4pt}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Stack & Implementation & Determinant Method & Runtime \\
+\midrule
+1. Lean~4.37.0 & \texttt{lean/Hadamard51/*.lean} & Pure-kernel Schur + SWAR Gram proof & $19.8\text{ s}$ \\
+2. Python~3 stdlib & \texttt{verifiers/verify\_exact.py} & Direct fraction-free Bareiss~\cite{Bareiss1968} over $\Z$ & $0.014\text{ s}$ \\
+3. Standalone C99 & \texttt{verifiers/verify\_c99.c} & Direct elimination mod $10$ $31$-bit primes ($>309$-bit CRT) & $<0.01\text{ s}$ \\
+4. Pure-stdlib Julia & \texttt{verifiers/verify\_julia.jl} & Direct \texttt{BigInt} Bareiss over $\Z$ & $0.007\text{ s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Structural Landscape for \texorpdfstring{$n \equiv 3 \pmod{4}$ ($47 \le n \le 119$)}{n = 3 (mod 4) (47 <= n <= 119)} and Open Targets}\label{sec:landscape}
+
+To situate the $n = 51$ breakthrough within the broader $n \equiv 3 \pmod{4}$ frontier ($47 \le n \le 119$), we summarize the structural obstructions governing classical bordered-circulant constructions alongside an exact algebraic census of group-invariant Ehlich designs.
+
+\subsection{Why Bordered \texorpdfstring{$2$}{2}-Circulant Constructions Saturate at \texorpdfstring{$R_E \approx 0.84\text{--}0.88$}{RE = 0.84-0.88}}
+
+Across orders $n \in \{51, 55, 67, 71, 75, 79, 83, 87, 91, 95, 99, 103, 107, 111, 115, 119\}$, existing records prior to this work were dominated by bordered $2$-circulant constructions (Types~0, 1, 2, 3) built from two $\pm 1$ sequences $a, b$ of length $v = (n - 1)/2$ with periodic autocorrelation sum $p(s) = \mathrm{PAF}_a(s) + \mathrm{PAF}_b(s)$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Exact PAF saturation (Types~0, 1, 3):} For $n \equiv 3 \pmod{4}$, $v$ is odd and $p(s) \equiv 2 \pmod{4}$, so the closest possible lags to zero are $p(s) \in \{-2, +2\}$. Direct audit of Orrick's witnesses ($55 \le n \le 99$)~\cite{OrrickWeb} and all five Caltech Oct~2026 witnesses ($n \in \{103, 107, 111, 115, 119\}$, each having row-sum pair $(1, 7)$ or $(7, 1)$ and exactly $k = 6$ lags at $+2$)~\cite{ButbaiaGukov2026} confirms that every one already sits at the exact global ceiling of the $p(s) \in \{-2, +2\}$ spectral objective (zero gap to the spectral optimum).
+  \item \textbf{Type~2 comb conservation and strict local optimality:} Bordered $2$-circulant Type~2 (cross-correlated) matrices face an exact comb conservation law above $n = 51$. Furthermore, exact $1$-flip and $2$-flip Sherman--Morrison neighborhood audits confirm that every archived Orrick and Caltech witness is a strict $1$-flip and $2$-flip local maximum in the unconstrained $\{-1,+1\}^{n \times n}$ space (maximum $1$-flip multiplier $\le 0.9889$, maximum top-$80$ $2$-flip multiplier $\le 0.9784$).
+  \item \textbf{Other non-Ehlich families:} Similarly, $3$-bordered Goethals--Seidel designs have achievable $p(s) \in \{-4, 0\}$ ceilings lying $11.7\%$--$17.1\%$ below current records, and $p$-bordered Abelian group-circulant matrices ($\Z_2^d \times \Z_k$, which include Orrick's $n = 47$ conference construction at $p=3, d=2, k=11$, $R_E = 0.9239$) lose skew-conference cancellation when $k + 1 \not\equiv 0 \pmod{4}$.
+\end{itemize}
+Consequently, breaking past the $R_E \approx 0.85\text{--}0.88$ ceiling at $n \equiv 3 \pmod{4}$ requires transitioning to exact (or near-exact) Ehlich block-Gram designs, as achieved here at $n = 51$.
+
+\subsection{Algebraic Census of Group-Invariant Ehlich Designs and Open Frobenius Targets}
+
+For a $g$-fold cyclic or Frobenius symmetry group $\Z_m \rtimes_\alpha \Z_g$ ($g \in \{2, 3, 4\}$) acting on an Ehlich Gram matrix $G_{\mathrm{Ehlich}}$, necessary algebraic conditions require: (i)~$\det G_{\mathrm{Ehlich}}$ is a perfect square in $\Z$; (ii)~the Mode-$0$ ($\Z_m$-sum) quotient matrix $M_0$ admits an integer Gram factorization $H_0 H_0^\top = M_0$; and (iii)~the Mode-$1$ / Eisenstein quotient over $\Z[\zeta_g]$ admits a compatible lift $H_1$.
+Systematic exact enumeration across $47 \le n \le 119$ yields a sharp dichotomy:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Solved:} $n = 51$, $[15, 15, 15, 6]$ under $\Z_3 \times \Z_5$ (Stage-2 search space $\approx 2^{88}$; solved here, $R_E = 0.953675$), alongside Tamura's benchmark $n = 59$, $[14, 14, 14, 17]$ under $\Z_7 \rtimes_2 \Z_3$ (space $\approx 2^{104}$, $R_E = 0.965304$)~\cite{Tamura2006}.
+  \item \textbf{Algebraically infeasible ($0$ Mode-$0$ or $0$ Mode-$1$ lifts):} Compact $g \in \{2, 4\}$ designs at $n \in \{47, 67, 75, 95\}$ and $g = 3$ designs including $47\,[8^3, 23]$, $51\,[9^3, 12^2]$ ($m=4$), $51\,[10^3, 21]$ ($m=5$; $80$ Mode-$0$ matrices, $0$ Eisenstein $H_1$ lifts), $55\,[12^3, 19]$, $67\,[18^3, 13]$, $71\,[20^3, 11]$, $75\,[10^3, 18, 27]$, $79\,[24^3, 7]$, $83\,[20^3, 23]$, $91\,[24^3, 19]$, $99\,[21^3, 36]$, $103\,[30^3, 13]$, $111\,[27^3, 30]$ ($80$ $H_0$'s, $0$ $H_1$ lifts), and $115\,[28, 29^3]$.
+  \item \textbf{Prime open algebraically feasible Frobenius candidates:} Three orders pass both Mode-$0$ and Mode-$1$ exact lifting under non-abelian Frobenius groups $\Z_m \rtimes_\alpha \Z_3$ and remain open at Stage~2 (Table~\ref{tab:open-targets} and Figure~\ref{fig:landscape}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Solved and open algebraically feasible $g = 3$ Ehlich block-Gram specifications for $47 \le n \le 119$.}\label{tab:open-targets}
+\vspace{4pt}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cllcccl@{}}
+\toprule
+Order $n$ & Ehlich Partition & Group & Target $R_E$ & vs.\ 2026 WR & Space & Status \\
+\midrule
+$51$ & $[15, 15, 15, 6]$ & $\Z_3 \times \Z_5$ & $0.953675$ & $+8.67\%$ & $2^{88}$ & \textbf{Solved (This work)} \\
+$59$ & $[14, 14, 14, 17]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.965304$ & landmark & $2^{104}$ & Solved (Tamura~\cite{Tamura2006}) \\
+\midrule
+$71$ & $[14, 14, 14, 29]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.950211$ & $+7.93\%$ & $2^{148}$ & Open (Stage-1 verified) \\
+$87$ & $[21, 22, 22, 22]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.965582$ & $+13.24\%$ & $2^{217}$ & Open (Stage-1 verified) \\
+$87$ & $[15, 15, 15, 42]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.932762$ & $+9.39\%$ & $2^{217}$ & Open (Stage-1 verified) \\
+$107$ & $[13, 16, 26, 26, 26]$ & $\Z_{13} \rtimes_3 \Z_3$ & $0.982661$ & $+16.36\%$ & $2^{239}$ & Open (Stage-1 verified) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig3_ehlich_landscape_3mod4.pdf}
+\caption{Ehlich ratio $R_E = D / E_n$ across orders $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$). Prior bordered $2$-circulant records (Orrick 2019 and Butbaia--Gukov et al.\ Oct 2026) cluster inside the shaded PAF-saturated regime ($0.84 \le R_E \le 0.88$). Our $n = 51$ witness $M_{51}$ jumps $+8.67\%$ into the $R_E > 0.95$ Ehlich regime alongside $n = 59$ and $n = 63$; hollow triangles mark the three open algebraically feasible $g = 3$ Frobenius targets at $n = 71, 87, 107$.}\label{fig:landscape}
+\end{figure}
+
+The exponential jump in Stage-2 search volume from $2^{88}$ ($n = 51$) and $2^{104}$ ($n = 59$) to $2^{148}$--$2^{239}$ ($n = 71, 87, 107$) explains why those three Frobenius targets remain challenging and highlights the value of discovering finer subgroup reductions for $m \ge 7$.
+
+\section*{Reproducibility and Data Availability}
+
+All public verification artifacts---the raw witness matrix \texttt{witnesses/M\_51.txt}, the $179$-bit generator JSON \texttt{witnesses/M\_51\_generators.json}, the SHA-256 manifest \texttt{witnesses/SHA256SUMS}, the Lean~4.37.0 + Mathlib~v4.37.0 library \texttt{lean/}, and the three independent read-only verifiers under \texttt{verifiers/}---are archived in the companion repository \url{https://github.com/ivan-fr/hadamard-maxdet-51-lean4}.
+
+\begin{thebibliography}{10}
+
+\bibitem{Hadamard1893}
+J.~Hadamard,
+\emph{R\'{e}solution d'une question relative aux d\'{e}terminants},
+Bull.\ Sci.\ Math.\ \textbf{17} (1893), 240--246.
+
+\bibitem{Barba1933}
+G.~Barba,
+\emph{Intorno al teorema di Hadamard sui determinanti a valore massimo},
+Giorn.\ Mat.\ Battaglini \textbf{71} (1933), 70--86.
+
+\bibitem{Ehlich1964}
+H.~Ehlich,
+\emph{Determinantenabsch\"{a}tzungen f\"{u}r bin\"{a}re Matrizen},
+Math.\ Z.\ \textbf{83} (1964), 123--132;
+\emph{Determinantenabsch\"{a}tzungen f\"{u}r bin\"{a}re Matrizen mit $n \equiv 3 \pmod{4}$},
+Math.\ Z.\ \textbf{84} (1964), 438--447.
+
+\bibitem{Wojtas1964}
+M.~Wojtas,
+\emph{On Hadamard's inequality for the determinants of order non-divisible by $4$},
+Colloq.\ Math.\ \textbf{12} (1964), 73--83.
+
+\bibitem{Bareiss1968}
+E.~H.~Bareiss,
+\emph{Sylvester's identity and multistep integer-preserving Gaussian elimination},
+Math.\ Comp.\ \textbf{22} (1968), 565--578.
+
+\bibitem{Tamura2006}
+H.~Tamura,
+\emph{D-optimal designs and group developed weighing matrices},
+J.\ Combin.\ Des.\ \textbf{14} (2006), 451--462.
+
+\bibitem{BrentOsborn2013}
+R.~P.~Brent and J.-A.~H.~Osborn,
+\emph{General lower bounds on maximal determinants of binary matrices},
+Electron.\ J.\ Combin.\ \textbf{20}(2) (2013), \#P15.
+
+\bibitem{OrrickWeb}
+W.~P.~Orrick,
+\emph{The Hadamard maximal determinant problem},
+online archive (2003--2019), \url{https://www.indiana.edu/~maxdet/}.
+
+\bibitem{ButbaiaGukov2026}
+G.~Butbaia, S.~Gukov, et al.,
+\emph{New maximal determinant matrices via reinforcement learning},
+preprint, \texttt{arXiv:2608.22518} (2026).
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in \emph{Proc.\ 9th ACM SIGPLAN Int.\ Conf.\ on Certified Programs and Proofs (CPP 2020)},
+ACM, 2020, pp.~367--381.
+
+\bibitem{deMouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean~4 theorem prover and programming language},
+in \emph{Automated Deduction -- CADE 28}, LNCS \textbf{12699}, Springer, 2021, pp.~625--635.
+
+\end{thebibliography}
+
+\end{document}

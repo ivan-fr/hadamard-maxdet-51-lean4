@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this verified witness matrix, independent verifiers, or Lean 4 formal proof, please cite this work as below."
+title: "A New World Record for the Hadamard Maximal Determinant Problem at Order 51 with End-to-End Formal Verification in Lean 4"
+version: "1.0.0"
+date-released: "2026-12-16"
+license: MIT
+authors:
+  - family-names: "Bešević"
+    given-names: "Ivan"
+    affiliation: "Independent Researcher"
+    email: "b.ivan.fr@gmail.com"
+    orcid: "https://orcid.org/0009-0004-4124-1465"
+repository-code: "https://github.com/ivan-fr/hadamard-maxdet-51-lean4"
+keywords:
+  - Hadamard maximal determinant problem
+  - Ehlich bound
+  - Ehlich block Gram matrix
+  - order 51
+  - group-circulant matrices
+  - Lean 4
+  - Mathlib
+  - formal verification

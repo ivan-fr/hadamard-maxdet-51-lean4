@@ -1,0 +1,8 @@
+'Hadamard51.ehlichGramInt_det_four_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.ehlich_det_51' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.pop64_eq_bitCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.M_51_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.M_51_abs_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.exists_hadamard_maxdet_record_n51' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.exists_inequivalent_transpose_n51' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Hadamard51.M_51_eq_generated' depends on axioms: [propext, Classical.choice, Quot.sound]
