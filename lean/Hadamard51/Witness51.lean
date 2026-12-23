@@ -598,12 +598,15 @@ def checkTransposeBits (r c : Array UInt64) : Bool :=
 lemma checkTransposeBits_rows_cols : checkTransposeBits rows51 cols51 = true := by
   decide
 
-lemma matFromRows_cols51_eq_transpose : matFromRows cols51 = M_51ᵀ := by
-  have h := checkTransposeBits_rows_cols
+lemma checkTransposeBits_sound {r c : Array UInt64} (h : checkTransposeBits r c = true) :
+    matFromRows c = (matFromRows r)ᵀ := by
   simp only [checkTransposeBits, List.all_eq_true, List.mem_range, beq_iff_eq] at h
   ext i j
-  simp only [matFromRows, M_51, Matrix.transpose_apply, Matrix.of_apply, bitEntry]
+  simp only [matFromRows, Matrix.transpose_apply, Matrix.of_apply, bitEntry]
   rw [← h j.val j.isLt i.val i.isLt]
+
+lemma matFromRows_cols51_eq_transpose : matFromRows cols51 = M_51ᵀ :=
+  checkTransposeBits_sound checkTransposeBits_rows_cols
 
 lemma checkWordsLt51_cols51 : checkWordsLt51 cols51 = true := by
   decide
@@ -638,51 +641,50 @@ def checkColsDeg3 (cols : Array UInt64) : Bool :=
 lemma checkColsDeg3_cols51 : checkColsDeg3 cols51 = true := by
   decide
 
-lemma deg3_M_51_transpose (i : Fin 51) : deg3 M_51ᵀ i = if 45 ≤ i.val then 5 else 14 := by
-  rw [← matFromRows_cols51_eq_transpose]
-  have hchk := checkColsDeg3_cols51
+lemma checkColsDeg3_sound {cols : Array UInt64} (hchk : checkColsDeg3 cols = true) (i : Fin 51) :
+    deg3 (matFromRows cols) i = if 45 ≤ i.val then 5 else 14 := by
   simp only [checkColsDeg3, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hchk
   obtain ⟨hlt, hdeg⟩ := hchk
   have hi := hdeg i.val i.isLt
   unfold deg3
   have hpred : ∀ j : Fin 51,
-      (j ≠ i ∧ |(matFromRows cols51 * (matFromRows cols51)ᵀ) i j| = 3) ↔
+      (j ≠ i ∧ |(matFromRows cols * (matFromRows cols)ᵀ) i j| = 3) ↔
       (j.val ≠ i.val ∧
-        (pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 24 ∨
-         pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 27)) := by
+        (pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 24 ∨
+         pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 27)) := by
     intro j
     simp only [Matrix.mul_apply, Matrix.transpose_apply, matFromRows, Matrix.of_apply]
     rw [bitDot_eq_sub_two_pop64 (checkWordsLt51_sound hlt i) (checkWordsLt51_sound hlt j)]
     constructor
     · rintro ⟨hne, habs⟩
       refine ⟨fun h => hne (Fin.ext h), ?_⟩
-      change |51 - 2 * (pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) : ℤ)| = 3 at habs
+      change |51 - 2 * (pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) : ℤ)| = 3 at habs
       rcases (abs_eq (by norm_num : (0 : ℤ) ≤ 3)).mp habs with h | h <;> omega
     · rintro ⟨hne, hpop⟩
       refine ⟨fun h => hne (congrArg Fin.val h), ?_⟩
       rcases hpop with h | h <;> rw [h] <;> norm_num
   have hcard_eq : (univ.filter fun j : Fin 51 =>
-        j ≠ i ∧ |(matFromRows cols51 * (matFromRows cols51)ᵀ) i j| = 3).card =
+        j ≠ i ∧ |(matFromRows cols * (matFromRows cols)ᵀ) i j| = 3).card =
       (List.range 51).countP fun j =>
         j != i.val &&
-          (let d := pop64 (cols51.getD i.val 0 ^^^ cols51.getD j 0); d == 24 || d == 27) := by
+          (let d := pop64 (cols.getD i.val 0 ^^^ cols.getD j 0); d == 24 || d == 27) := by
     rw [List.countP_eq_length_filter]
     have h1 : (univ.filter fun j : Fin 51 =>
-        j ≠ i ∧ |(matFromRows cols51 * (matFromRows cols51)ᵀ) i j| = 3) =
+        j ≠ i ∧ |(matFromRows cols * (matFromRows cols)ᵀ) i j| = 3) =
       univ.filter (fun j : Fin 51 =>
         j.val ≠ i.val ∧
-          (pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 24 ∨
-           pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 27)) := by
+          (pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 24 ∨
+           pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 27)) := by
       ext j; simp only [mem_filter, mem_univ, true_and]; exact hpred j
     rw [h1]
     have hbi : (univ.filter (fun j : Fin 51 =>
         j.val ≠ i.val ∧
-          (pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 24 ∨
-           pop64 (cols51.getD i.val 0 ^^^ cols51.getD j.val 0) = 27))).card =
+          (pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 24 ∨
+           pop64 (cols.getD i.val 0 ^^^ cols.getD j.val 0) = 27))).card =
         ((Finset.range 51).filter fun j : ℕ =>
           j ≠ i.val ∧
-            (pop64 (cols51.getD i.val 0 ^^^ cols51.getD j 0) = 24 ∨
-             pop64 (cols51.getD i.val 0 ^^^ cols51.getD j 0) = 27)).card := by
+            (pop64 (cols.getD i.val 0 ^^^ cols.getD j 0) = 24 ∨
+             pop64 (cols.getD i.val 0 ^^^ cols.getD j 0) = 27)).card := by
       refine Finset.card_bij (fun j _ => j.val) ?_ ?_ ?_
       · intro j hj
         simp only [mem_filter, mem_univ, Finset.mem_range, true_and] at hj ⊢
@@ -697,6 +699,10 @@ lemma deg3_M_51_transpose (i : Fin 51) : deg3 M_51ᵀ i = if 45 ≤ i.val then 5
     simp only [mem_filter, Finset.mem_range, List.mem_toFinset, List.mem_filter, List.mem_range,
       Bool.and_eq_true, bne_iff_ne, Bool.or_eq_true, beq_iff_eq]
   rw [hcard_eq, hi]
+
+lemma deg3_M_51_transpose (i : Fin 51) : deg3 M_51ᵀ i = if 45 ≤ i.val then 5 else 14 := by
+  rw [← matFromRows_cols51_eq_transpose]
+  exact checkColsDeg3_sound checkColsDeg3_cols51 i
 
 /-- Check that every distinct 4-tuple inside the 6-block `{45..50}` of `M_51` has `|P_4| = 3 ≠ 21`. -/
 def checkBlk6Profile4 (rows : Array UInt64) : Bool :=
@@ -713,17 +719,17 @@ def checkBlk6Profile4 (rows : Array UInt64) : Bool :=
 lemma checkBlk6Profile4_rows51 : checkBlk6Profile4 rows51 = true := by
   decide
 
-lemma profile4_M_51_blk6_ne_21 {i1 i2 i3 i4 : Fin 51}
+lemma checkBlk6Profile4_sound {rows : Array UInt64}
+    (hlt : checkWordsLt51 rows = true) (hchk : checkBlk6Profile4 rows = true)
+    {i1 i2 i3 i4 : Fin 51}
     (h1 : 45 ≤ i1.val) (h2 : 45 ≤ i2.val) (h3 : 45 ≤ i3.val) (h4 : 45 ≤ i4.val)
     (h12 : i1 ≠ i2) (h13 : i1 ≠ i3) (h14 : i1 ≠ i4)
     (h23 : i2 ≠ i3) (h24 : i2 ≠ i4) (h34 : i3 ≠ i4) :
-    profile4 M_51 i1 i2 i3 i4 ≠ 21 := by
-  have hlt : checkWordsLt51 rows51 = true := by decide
+    profile4 (matFromRows rows) i1 i2 i3 i4 ≠ 21 := by
   unfold profile4
-  simp only [M_51, matFromRows, Matrix.of_apply]
+  simp only [matFromRows, Matrix.of_apply]
   rw [bitQuad_eq_sub_two_pop64 (checkWordsLt51_sound hlt i1) (checkWordsLt51_sound hlt i2)
     (checkWordsLt51_sound hlt i3) (checkWordsLt51_sound hlt i4)]
-  have hchk := checkBlk6Profile4_rows51
   simp only [checkBlk6Profile4, List.all_eq_true, List.mem_range] at hchk
   have ha : i1.val - 45 < 6 := by omega
   have hb : i2.val - 45 < 6 := by omega
@@ -742,9 +748,17 @@ lemma profile4_M_51_blk6_ne_21 {i1 i2 i3 i4 : Fin 51}
     show 45 + (i2.val - 45) = i2.val by omega,
     show 45 + (i3.val - 45) = i3.val by omega,
     show 45 + (i4.val - 45) = i4.val by omega] at hp
-  change ¬|51 - 2 * (pop64 (rows51.getD i1.val 0 ^^^ rows51.getD i2.val 0 ^^^
-    rows51.getD i3.val 0 ^^^ rows51.getD i4.val 0) : ℤ)| = 21
+  change ¬|51 - 2 * (pop64 (rows.getD i1.val 0 ^^^ rows.getD i2.val 0 ^^^
+    rows.getD i3.val 0 ^^^ rows.getD i4.val 0) : ℤ)| = 21
   rcases hp with h | h <;> rw [h] <;> norm_num
+
+lemma profile4_M_51_blk6_ne_21 {i1 i2 i3 i4 : Fin 51}
+    (h1 : 45 ≤ i1.val) (h2 : 45 ≤ i2.val) (h3 : 45 ≤ i3.val) (h4 : 45 ≤ i4.val)
+    (h12 : i1 ≠ i2) (h13 : i1 ≠ i3) (h14 : i1 ≠ i4)
+    (h23 : i2 ≠ i3) (h24 : i2 ≠ i4) (h34 : i3 ≠ i4) :
+    profile4 M_51 i1 i2 i3 i4 ≠ 21 := by
+  have hlt : checkWordsLt51 rows51 = true := by decide
+  exact checkBlk6Profile4_sound hlt checkBlk6Profile4_rows51 h1 h2 h3 h4 h12 h13 h14 h23 h24 h34
 
 /-- In `M_51ᵀ`, the 4-tuple `(45, 46, 47, 49)` in the unique 6-block has `profile4 = 21`. -/
 lemma profile4_M_51_transpose_witness :
@@ -871,13 +885,16 @@ def checkGenMatch (rows : Array UInt64) : Bool :=
 lemma checkGenMatch_rows51 : checkGenMatch rows51 = true := by
   decide
 
-/-- **Compact Group-Block Generator Theorem:**
-    `M_51` is identical entry-for-entry to `M_51_from_generators` (179 free bits). -/
-theorem M_51_eq_generated : M_51 = M_51_from_generators := by
-  have h := checkGenMatch_rows51
+lemma checkGenMatch_sound {rows : Array UInt64} (h : checkGenMatch rows = true) :
+    matFromRows rows = M_51_from_generators := by
   simp only [checkGenMatch, List.all_eq_true, List.mem_range, beq_iff_eq] at h
   ext i j
-  simp only [M_51, matFromRows, M_51_from_generators, Matrix.of_apply, bitEntry]
+  simp only [matFromRows, M_51_from_generators, Matrix.of_apply, bitEntry]
   rw [h i.val i.isLt j.val j.isLt]
+
+/-- **Compact Group-Block Generator Theorem:**
+    `M_51` is identical entry-for-entry to `M_51_from_generators` (179 free bits). -/
+theorem M_51_eq_generated : M_51 = M_51_from_generators :=
+  checkGenMatch_sound checkGenMatch_rows51
 
 end Hadamard51

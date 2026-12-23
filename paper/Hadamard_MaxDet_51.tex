@@ -52,13 +52,13 @@ We construct and formally verify an explicit $51 \times 51$ matrix $M_{51} \in \
   \abs{\det M_{51}} &= 2^{98} \cdot 3^{29}, \\
   D(M_{51}) := \frac{\abs{\det M_{51}}}{2^{50}} &= 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248 = 2916 \cdot 12^{23}.
 \end{align*}
-This improves the October 2026 reinforcement-learning world record of Butbaia, Gukov, et al.\ (\texttt{arXiv:2608.22518}), namely $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$, by $+8.672380\%$, and improves William Orrick's archived 2019 record by $+12.046955\%$, raising the Ehlich ratio $R_E = D / E_{51}$ from $0.877569$ to $0.953675$ and crossing the $95\%$ Ehlich threshold at $n = 51$ for the first time.
+This improves the August--October 2026 learning-based world record of Butbaia, Gukov, et al.\ (\texttt{arXiv:2608.22518v3}), namely $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$, by $+8.672380\%$, and improves William Orrick's archived 2019 record by $+12.046955\%$, raising the Ehlich ratio $R_E = D / E_{51}$ from $0.877569$ to $0.953675$ and crossing the $95\%$ Ehlich threshold at $n = 51$ for the first time.
 The witness $M_{51}$ is compactly specified by $179$ free bits through a $\Z_3 \times \Z_5$ block-circulant decomposition and realizes an exact $4$-block Ehlich Gram matrix $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$.
 We further uncover a subtle structural phenomenon: although $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$, the column Gram matrix $M_{51}^\top M_{51}$ is switching-equivalent to $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$; nevertheless, $M_{51}$ and $M_{51}^\top$ are genuinely Hadamard-inequivalent, as witnessed by their $4$-way row profiles on the unique size-$6$ Ehlich block ($\{3^{15}\}$ versus $\{3^{10}, 21^5\}$).
 
-Every claim---including the general $4$-block Ehlich determinant theorem via block Schur complement, the soundness of a $64$-bit SWAR popcount checker, the exact Gram identity, the existential determinant record, the $\Z_3 \times \Z_5$ generator identity, and the Hadamard inequivalence of $M_{51}$ and $M_{51}^\top$---is formally verified end-to-end inside the Lean~4.37.0 + Mathlib~v4.37.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and axioms strictly confined to \texttt{[propext, Classical.choice, Quot.sound]}.
-Three additional independent read-only verifiers (zero-dependency Python exact Bareiss, C99 $10$-prime $310$-bit CRT, and pure-stdlib Julia \texttt{BigInt} Bareiss) confirm $\det M_{51} = +2^{98}\cdot 3^{29}$ directly without any Gram shortcut.
-We conclude with a structural census across $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$), explaining the periodic autocorrelation saturation of bordered $2$-circulant constructions and identifying three algebraically feasible open Frobenius Ehlich targets at $n = 71, 87, 107$.
+Every main theorem (Theorems~\ref{thm:main-record}--\ref{thm:inequiv}, Theorem~\ref{thm:ehlich-schur}, and Corollary~\ref{cor:ehlich-51})---including the general $4$-block Ehlich determinant theorem via block Schur complement, the soundness of a $64$-bit SWAR popcount checker, the exact Gram identity, the existential determinant record, the $\Z_3 \times \Z_5$ generator identity, and the Hadamard inequivalence of $M_{51}$ and $M_{51}^\top$---is formally verified end-to-end inside the Lean~4.37.0 + Mathlib~v4.37.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and axioms strictly confined to \texttt{[propext, Classical.choice, Quot.sound]}.
+Three additional independent read-only verifiers (zero-dependency Python exact Bareiss, C99 $10$-prime $310$-bit CRT, and pure-stdlib Julia \texttt{BigInt} Bareiss), backed by an adversarial $6$-case negative tamper test suite, confirm $\det M_{51} = +2^{98}\cdot 3^{29}$ directly without any Gram shortcut.
+We conclude with an external computational structural census across $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$, outside the Lean~4 formalization of $M_{51}$), explaining the periodic autocorrelation saturation of bordered $2$-circulant constructions and identifying three algebraically feasible open Frobenius Ehlich targets at $n = 71, 87, 107$.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -79,7 +79,7 @@ At order $n = 51 = 4 \cdot 12 + 3$, the global maximum in~\eqref{eq:ehlich-bound
   \;\approx\; 2.025610242222 \times 10^{28}.
 \end{equation}
 Because $53$ is prime and appears to the first power inside the radical, $\det G_{\mathrm{Ehlich}}([9,9,9,8,8,8])$ is not a perfect square in $\Z$, so $R_E = 1$ is algebraically impossible at $n = 51$.
-Historically, record lower bounds at $n = 51$ came exclusively from bordered $2$-circulant matrices: William Orrick's archived 2019 table~\cite{OrrickWeb} recorded a Type~0 bordered $2$-circulant witness with $D = 17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ ($R_E = 0.851139$), and in October 2026 Butbaia, Gukov, et al.~\cite{ButbaiaGukov2026} used reinforcement learning to discover a Type~2 bordered $2$-circulant witness achieving $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ ($R_E = 0.877569$, a $+3.11\%$ advance over Orrick).
+Historically, record lower bounds at $n = 51$ came exclusively from bordered $2$-circulant matrices: William Orrick's archived 2019 table~\cite{OrrickWeb} recorded a Type~0 bordered $2$-circulant witness with $D = 17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ ($R_E = 0.851139$), and in August--October 2026 Butbaia, Gukov, et al.~\cite{ButbaiaGukov2026} used learning-based sequence reconstruction to discover a Type~2 bordered $2$-circulant witness achieving $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ ($R_E = 0.877569$, a $+3.11\%$ advance over Orrick).
 
 In this work, we leave the bordered $2$-circulant regime entirely and realize an exact $4$-block Ehlich Gram matrix of partition $[15, 15, 15, 6]$ using a $\Z_3 \times \Z_5$ block-circulant construction.
 Our main theorems---each formally proved in Lean~4.37.0 + Mathlib~v4.37.0 without gaps---are summarized as follows.
@@ -400,6 +400,7 @@ Certified Lean Theorem & Mathematical Statement & Axiom Footprint \\
 \subsection{Four-Stack Independent Cross-Verification and Cryptographic Manifest}
 
 To guard independently against any shared assumption or algebraic shortcut, three read-only verifiers compute $\det M_{51}$ directly from the raw $51 \times 51$ text matrix \texttt{witnesses/M\_51.txt} (without using the Ehlich Gram determinant formula), confirming the exact signed determinant $\det M_{51} = +2^{98} \cdot 3^{29}$ (Table~\ref{tab:stacks}).
+The companion $6$-case tamper suite (\texttt{\small test\_negative\_tamper.py}) confirms that $1$-bit flips, row-sign flips, malformed symbols, truncated dimensions, and mutated generators are strictly rejected.
 The witness files are pinned in \texttt{witnesses/SHA256SUMS} by their SHA-256 digests:
 \begin{itemize}[leftmargin=1.8em,itemsep=1pt]
   \item \texttt{M\_51.txt}: \texttt{\footnotesize d1469da79f32bf18f55a46dd06d682fd7b952489e59d670b438968224038270d}
@@ -426,7 +427,7 @@ Stack & Implementation & Determinant Method & Runtime \\
 
 \section{Structural Landscape for \texorpdfstring{$n \equiv 3 \pmod{4}$ ($47 \le n \le 119$)}{n = 3 (mod 4) (47 <= n <= 119)} and Open Targets}\label{sec:landscape}
 
-To situate the $n = 51$ breakthrough within the broader $n \equiv 3 \pmod{4}$ frontier ($47 \le n \le 119$), we summarize the structural obstructions governing classical bordered-circulant constructions alongside an exact algebraic census of group-invariant Ehlich designs.
+To situate the $n = 51$ breakthrough within the broader $n \equiv 3 \pmod{4}$ frontier ($47 \le n \le 119$), we summarize the results of an external exact computational audit (outside the Lean~4 formalization of Section~\ref{sec:verification}) covering the structural obstructions of classical bordered-circulant constructions and an algebraic census of group-invariant Ehlich designs.
 
 \subsection{Why Bordered \texorpdfstring{$2$}{2}-Circulant Constructions Saturate at \texorpdfstring{$R_E \approx 0.84\text{--}0.88$}{RE = 0.84-0.88}}
 
@@ -526,9 +527,9 @@ W.~P.~Orrick,
 online archive (2003--2019), \url{https://www.indiana.edu/~maxdet/}.
 
 \bibitem{ButbaiaGukov2026}
-G.~Butbaia, S.~Gukov, et al.,
-\emph{New maximal determinant matrices via reinforcement learning},
-preprint, \texttt{arXiv:2608.22518} (2026).
+G.~Butbaia, J.~Tan, P.~Vipulanandan, X.~Huang, T.~Saunders-A'Court, L.~Fagan, D.~Passaro, M.~Tarquini, and S.~Gukov,
+\emph{New Records for the Hadamard Maximal Determinant Problem},
+preprint, \texttt{arXiv:2608.22518v3} (August 2026; rev.\ October 2026).
 
 \bibitem{Mathlib2020}
 The mathlib Community,

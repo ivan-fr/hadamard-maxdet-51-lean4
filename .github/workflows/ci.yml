@@ -1,4 +1,4 @@
-name: CI - 5-Job End-to-End Verification (Python, C99, Julia, Lean 4.37.0, Paper)
+name: CI - 5-Job End-to-End Verification (v1.0.1: Python, C99, Julia, Lean 4.37.0, Paper)
 
 on:
   push:
@@ -21,6 +21,8 @@ jobs:
         run: sha256sum -c SHA256SUMS
       - name: Run zero-dependency Python exact Bareiss verifier
         run: python3 verifiers/verify_exact.py
+      - name: Run 6-case negative tamper test suite
+        run: python3 verifiers/test_negative_tamper.py
       - name: Verify byte-for-byte witness <-> Lean 4 synchronization
         run: python3 lean/bind.py
 
@@ -131,6 +133,7 @@ jobs:
           for p in [
               "paper/Hadamard_MaxDet_51.tex",
               "verifiers/verify_exact.py",
+              "verifiers/test_negative_tamper.py",
               "verifiers/verify_c99.c",
               "verifiers/verify_julia.jl",
               "lean/bind.py",
