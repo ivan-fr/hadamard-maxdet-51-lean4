@@ -1,4 +1,4 @@
-name: "CI - 5-Job End-to-End Verification (v1.0.1 - Python, C99, Julia, Lean 4.37.0, Paper)"
+name: "CI - 5-Job End-to-End Verification (v1.1.0 - Python, C99, Julia, Lean 4.37.0, Paper)"
 
 on:
   push:

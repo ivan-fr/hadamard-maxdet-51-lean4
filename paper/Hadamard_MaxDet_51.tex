@@ -12,7 +12,7 @@
 \usepackage{enumitem}
 
 \hypersetup{
-  pdftitle={A New World Record for the Hadamard Maximal Determinant Problem at Order 51 with End-to-End Formal Verification in Lean 4},
+  pdftitle={End-to-End Lean 4 Formal Verification of a Compact Order-51 Ehlich Block-Gram Matrix and Its Hadamard-Inequivalent Transpose},
   pdfauthor={Ivan Besevic},
   pdfsubject={Hadamard Maximal Determinant Problem; Ehlich Bound; Formal Verification; Lean 4},
   pdfkeywords={Hadamard maximal determinant, order 51, Ehlich bound, block-circulant matrices, Lean 4, Mathlib, formal verification}
@@ -35,8 +35,9 @@
 \DeclareMathOperator{\diag}{diag}
 \DeclareMathOperator{\degthree}{deg_3}
 
-\title{\textbf{A New World Record for the Hadamard Maximal Determinant Problem\\
-at Order $51$ with End-to-End Formal Verification in Lean~4}}
+\title{\textbf{End-to-End Lean~4 Formal Verification of a Compact Order-$51$\\
+Ehlich Block-Gram Matrix ($\abs{\det M_{51}} = 2^{98}\cdot 3^{29}$) and Its\\
+Hadamard-Inequivalent Transpose}}
 
 \author{Ivan Be\v{s}evi\'{c}\thanks{Email: \href{mailto:b.ivan.fr@gmail.com}{\texttt{b.ivan.fr@gmail.com}}. ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}.}\\
 \small Independent Researcher}
@@ -47,16 +48,16 @@ at Order $51$ with End-to-End Formal Verification in Lean~4}}
 \maketitle
 
 \begin{abstract}
-We construct and formally verify an explicit $51 \times 51$ matrix $M_{51} \in \{-1, +1\}^{51 \times 51}$ establishing a new world record for the Hadamard maximal determinant problem at order $n = 51$:
+We construct and formally verify an explicit $51 \times 51$ matrix $M_{51} \in \{-1, +1\}^{51 \times 51}$ for the Hadamard maximal determinant problem at order $n = 51$ attaining
 \begin{align*}
   \abs{\det M_{51}} &= 2^{98} \cdot 3^{29}, \\
   D(M_{51}) := \frac{\abs{\det M_{51}}}{2^{50}} &= 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248 = 2916 \cdot 12^{23}.
 \end{align*}
-This improves the August--October 2026 learning-based world record of Butbaia, Gukov, et al.\ (\texttt{arXiv:2608.22518v3}), namely $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$, by $+8.672380\%$, and improves William Orrick's archived 2019 record by $+12.046955\%$, raising the Ehlich ratio $R_E = D / E_{51}$ from $0.877569$ to $0.953675$ and crossing the $95\%$ Ehlich threshold at $n = 51$ for the first time.
-The witness $M_{51}$ is compactly specified by $179$ free bits through a $\Z_3 \times \Z_5$ block-circulant decomposition and realizes an exact $4$-block Ehlich Gram matrix $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$.
-We further uncover a subtle structural phenomenon: although $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$, the column Gram matrix $M_{51}^\top M_{51}$ is switching-equivalent to $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$; nevertheless, $M_{51}$ and $M_{51}^\top$ are genuinely Hadamard-inequivalent, as witnessed by their $4$-way row profiles on the unique size-$6$ Ehlich block ($\{3^{15}\}$ versus $\{3^{10}, 21^5\}$).
+This improves the published August--October 2026 learning-based benchmark of Butbaia, Gukov, et al.\ (\texttt{arXiv:2608.22518v3}), namely $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$, by $+8.672380\%$, and improves William Orrick's archived 2019 table entry by $+12.046955\%$, reaching Ehlich ratio $R_E = D / E_{51} = 0.953675$.
+We explicitly note that $M_{51}$ is \emph{not} the overall world record at $n = 51$: prior submissions on EinsteinArena and Leaps in Bounds~\cite{EinsteinArenaKgrey2026} by \texttt{kgrey} attained the same determinant $2^{98}\cdot 3^{29}$ on November 15, 2026 and subsequently achieved a higher bound $D = 19{,}479{,}739{,}192{,}299{,}155{,}866{,}376{,}989{,}705$ ($R_E = 0.961673$, $+0.838635\%$ above $M_{51}$) via a $3 \times 3$ array of $17 \times 17$ circulants on November 22, 2026.
+The focus of this work is the compact $179$-bit $\Z_3 \times \Z_5$ block-circulant construction realizing an exact $4$-block Ehlich Gram matrix $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$, its end-to-end formal certification in Lean~4, and a structural non-self-duality phenomenon: although $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$, the column Gram matrix $M_{51}^\top M_{51}$ is switching-equivalent to $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$; nevertheless, $M_{51}$ and $M_{51}^\top$ are genuinely Hadamard-inequivalent, as witnessed by their $4$-way row profiles on the unique size-$6$ Ehlich block ($\{3^{15}\}$ versus $\{3^{10}, 21^5\}$).
 
-Every main theorem (Theorems~\ref{thm:main-record}--\ref{thm:inequiv}, Theorem~\ref{thm:ehlich-schur}, and Corollary~\ref{cor:ehlich-51})---including the general $4$-block Ehlich determinant theorem via block Schur complement, the soundness of a $64$-bit SWAR popcount checker, the exact Gram identity, the existential determinant record, the $\Z_3 \times \Z_5$ generator identity, and the Hadamard inequivalence of $M_{51}$ and $M_{51}^\top$---is formally verified end-to-end inside the Lean~4.37.0 + Mathlib~v4.37.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and axioms strictly confined to \texttt{[propext, Classical.choice, Quot.sound]}.
+Every main theorem (Theorems~\ref{thm:main-record}--\ref{thm:inequiv}, Theorem~\ref{thm:ehlich-schur}, and Corollary~\ref{cor:ehlich-51})---including the general $4$-block Ehlich determinant theorem via block Schur complement, the soundness of a $64$-bit SWAR popcount checker, the exact Gram identity, the existential determinant theorem, the $\Z_3 \times \Z_5$ generator identity, and the Hadamard inequivalence of $M_{51}$ and $M_{51}^\top$---is formally verified end-to-end inside the Lean~4.37.0 + Mathlib~v4.37.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and axioms strictly confined to \texttt{[propext, Classical.choice, Quot.sound]}.
 Three additional independent read-only verifiers (zero-dependency Python exact Bareiss, C99 $10$-prime $310$-bit CRT, and pure-stdlib Julia \texttt{BigInt} Bareiss), backed by an adversarial $6$-case negative tamper test suite, confirm $\det M_{51} = +2^{98}\cdot 3^{29}$ directly without any Gram shortcut.
 We conclude with an external computational structural census across $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$, outside the Lean~4 formalization of $M_{51}$), explaining the periodic autocorrelation saturation of bordered $2$-circulant constructions and identifying three algebraically feasible open Frobenius Ehlich targets at $n = 71, 87, 107$.
 \end{abstract}
@@ -79,44 +80,46 @@ At order $n = 51 = 4 \cdot 12 + 3$, the global maximum in~\eqref{eq:ehlich-bound
   \;\approx\; 2.025610242222 \times 10^{28}.
 \end{equation}
 Because $53$ is prime and appears to the first power inside the radical, $\det G_{\mathrm{Ehlich}}([9,9,9,8,8,8])$ is not a perfect square in $\Z$, so $R_E = 1$ is algebraically impossible at $n = 51$.
-Historically, record lower bounds at $n = 51$ came exclusively from bordered $2$-circulant matrices: William Orrick's archived 2019 table~\cite{OrrickWeb} recorded a Type~0 bordered $2$-circulant witness with $D = 17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ ($R_E = 0.851139$), and in August--October 2026 Butbaia, Gukov, et al.~\cite{ButbaiaGukov2026} used learning-based sequence reconstruction to discover a Type~2 bordered $2$-circulant witness achieving $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ ($R_E = 0.877569$, a $+3.11\%$ advance over Orrick).
+Historically, published lower bounds at $n = 51$ came primarily from bordered $2$-circulant matrices: William Orrick's archived 2019 table~\cite{OrrickWeb} recorded a Type~0 bordered $2$-circulant witness with $D = 17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ ($R_E = 0.851139$), and in August--October 2026 Butbaia, Gukov, et al.~\cite{ButbaiaGukov2026} used learning-based sequence reconstruction to discover a Type~2 bordered $2$-circulant witness achieving $D = 17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ ($R_E = 0.877569$, a $+3.11\%$ advance over Orrick).
+In November 2026, automated search submissions on EinsteinArena (subsequently archived on Leaps in Bounds~\cite{EinsteinArenaKgrey2026}) pushed past $95\%$ of Ehlich's bound: \texttt{kgrey} achieved $D = 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248$ ($R_E = 0.953675$) on November 15, 2026, and improved it to the current best known value $D = 19{,}479{,}739{,}192{,}299{,}155{,}866{,}376{,}989{,}705$ ($R_E = 0.961673$, via a $3 \times 3$ array of $17 \times 17$ circulants) on November 22, 2026 (alongside a November 22 submission by \texttt{Witness} at $\abs{\det} \approx 2.19288 \times 10^{43}$).
 
-In this work, we leave the bordered $2$-circulant regime entirely and realize an exact $4$-block Ehlich Gram matrix of partition $[15, 15, 15, 6]$ using a $\Z_3 \times \Z_5$ block-circulant construction.
+In this work, we independently construct and formally certify in Lean~4 an exact $4$-block Ehlich Gram matrix of partition $[15, 15, 15, 6]$ using a compact $179$-bit $\Z_3 \times \Z_5$ block-circulant decomposition, matching the $2^{98} \cdot 3^{29}$ determinant level while establishing end-to-end formal verification and Hadamard inequivalence with its transpose.
 Our main theorems---each formally proved in Lean~4.37.0 + Mathlib~v4.37.0 without gaps---are summarized as follows.
 
-\begin{theorem}[Order-$51$ Maximal Determinant World Record]\label{thm:main-record}
+\begin{theorem}[Order-$51$ Ehlich Block-Gram Determinant Witness]\label{thm:main-record}
 There exists an explicit matrix $M_{51} \in \{-1, +1\}^{51 \times 51}$ satisfying $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15, 15, 15, 6])$ and
 \begin{align*}
   \abs{\det M_{51}} &= 2^{98} \cdot 3^{29} = 21{,}749{,}834{,}765{,}120{,}955{,}957{,}570{,}033{,}487{,}096{,}215{,}609{,}802{,}752, \\
   D(M_{51}) &= \frac{\abs{\det M_{51}}}{2^{50}} = 2^{48} \cdot 3^{29} = 2916 \cdot 12^{23} = 19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248.
 \end{align*}
-In particular, $R_E(M_{51}) = 0.953675 > 0.95$, surpassing the October 2026 record of Butbaia--Gukov et al.~\cite{ButbaiaGukov2026} by $+8.672380\%$ and Orrick's 2019 record~\cite{OrrickWeb} by $+12.046955\%$.
+In particular, $R_E(M_{51}) = 0.953675 > 0.95$, surpassing the published October 2026 benchmark of Butbaia--Gukov et al.~\cite{ButbaiaGukov2026} by $+8.672380\%$ and Orrick's 2019 table entry~\cite{OrrickWeb} by $+12.046955\%$, while lying $0.831661\%$ below \texttt{kgrey}'s November 22, 2026 EinsteinArena record~\cite{EinsteinArenaKgrey2026}.
 \end{theorem}
 
 \begin{theorem}[Compact $\Z_3 \times \Z_5$ Group-Block Generation]\label{thm:generators}
 The $2{,}601$ entries of $M_{51}$ are generated identically from $43$ block vectors totaling $179$ free bits under the $\Z_3 \times \Z_5$ orbit decomposition $51 = 15 + 15 + 15 + 1 + 5$.
 \end{theorem}
 
-\begin{theorem}[Second Hadamard-Inequivalent World-Record Witness]\label{thm:inequiv}
-The transpose $M_{51}^\top \in \{-1, +1\}^{51 \times 51}$ attains the same world-record determinant $\abs{\det M_{51}^\top} = 2^{98} \cdot 3^{29}$ and satisfies $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$.
+\begin{theorem}[Second Hadamard-Inequivalent Witness]\label{thm:inequiv}
+The transpose $M_{51}^\top \in \{-1, +1\}^{51 \times 51}$ attains the same exact determinant $\abs{\det M_{51}^\top} = 2^{98} \cdot 3^{29}$ and satisfies $M_{51}^\top M_{51} \neq M_{51} M_{51}^\top$.
 Moreover, although $M_{51}^\top M_{51}$ is switching-equivalent to the Ehlich Gram matrix $G_{\mathrm{Ehlich}}([15, 15, 15, 6])$, no signed permutation matrices $P, Q$ satisfy $P M_{51} Q = M_{51}^\top$; hence $M_{51}$ and $M_{51}^\top$ are Hadamard-inequivalent.
 \end{theorem}
 
-Table~\ref{tab:n51-comparison} and Figure~\ref{fig:progression} place $M_{51}$ against prior records and the Ehlich ceilings.
+Table~\ref{tab:n51-comparison} and Figure~\ref{fig:progression} place $M_{51}$ alongside prior benchmarks, the November~2026 leader, and the Ehlich ceilings.
 
 \begin{table}[t]
 \centering
-\caption{Comparison of world-record $51 \times 51$ sign matrices and theoretical ceilings at order $n = 51$.}\label{tab:n51-comparison}
+\caption{Comparison of $51 \times 51$ sign matrices and theoretical ceilings at order $n = 51$.}\label{tab:n51-comparison}
 \vspace{4pt}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Construction / Bound & Normalized $D = \abs{\det}/2^{50}$ & $R_E$ & vs.\ Caltech \\
 \midrule
 Orrick (2019, Type~0 2-circ.)~\cite{OrrickWeb} & $17{,}240{,}748{,}636{,}787{,}425{,}652{,}496{,}176{,}509$ & $0.851139$ & $-3.01\%$ \\
 Butbaia--Gukov et al.\ (Oct 2026, RL)~\cite{ButbaiaGukov2026} & $17{,}776{,}121{,}037{,}665{,}193{,}653{,}653{,}203{,}125$ & $0.877569$ & baseline \\
-\textbf{This work ($M_{51}$, $M_{51}^\top$; $[15,15,15,6]$)} & $\mathbf{19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248}$ & $\mathbf{0.953675}$ & $\mathbf{+8.67\%}$ \\
+\textbf{This work ($M_{51}$, $M_{51}^\top$; $[15^3,6]$, Lean~4)} & $\mathbf{19{,}317{,}733{,}870{,}423{,}975{,}124{,}426{,}293{,}248}$ & $\mathbf{0.953675}$ & $\mathbf{+8.67\%}$ \\
+\texttt{kgrey} (Nov~22, 2026, $3\times 17$ circ.)~\cite{EinsteinArenaKgrey2026} & $19{,}479{,}739{,}192{,}299{,}155{,}866{,}376{,}989{,}705$ & $0.961673$ & $+9.58\%$ \\
 \midrule
 $4$-block Ehlich optimum $[13,13,13,12]$ & $1.957383 \times 10^{28}$ (non-integer) & $0.966318$ & $+10.11\%$ \\
 Global Ehlich bound $E_{51}$ ($s^*=6$, $[9^3,8^3]$) & $2.025610 \times 10^{28}$ (non-integer) & $1.000000$ & $+13.95\%$ \\
@@ -126,8 +129,8 @@ Global Ehlich bound $E_{51}$ ($s^*=6$, $[9^3,8^3]$) & $2.025610 \times 10^{28}$ 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig2_n51_record_progression.pdf}
-\caption{Historical progression of maximal determinant lower bounds at order $n = 51$ relative to Ehlich's $s = 6$ upper bound $E_{51}$ (equation~\eqref{eq:E51}). Our $4$-block Ehlich witness $M_{51}$ surpasses both Orrick (2019) and Butbaia--Gukov et al.\ (Oct 2026), exceeding the $95\%$ Ehlich threshold for the first time and reaching $98.69\%$ of the theoretical $4$-block ceiling $[13,13,13,12]$.}\label{fig:progression}
+\includegraphics[width=0.95\textwidth]{figures/fig2_n51_record_progression.pdf}
+\caption{Comparison of maximal determinant witnesses at order $n = 51$ relative to Ehlich's $s = 6$ upper bound $E_{51}$ (equation~\eqref{eq:E51}). Our Lean-certified $4$-block Ehlich witness $M_{51}$ surpasses Orrick (2019) and Butbaia--Gukov et al.\ (Oct 2026) and matches \texttt{kgrey}'s Nov~15, 2026 determinant, sitting $0.83\%$ below \texttt{kgrey}'s Nov~22, 2026 $3 \times 17$ circulant record~\cite{EinsteinArenaKgrey2026} and at $98.69\%$ of the theoretical $4$-block ceiling $[13,13,13,12]$.}\label{fig:progression}
 \end{figure}
 
 \section{Closed-Form Determinant of \texorpdfstring{$4$}{4}-Block Ehlich Gram Matrices}\label{sec:ehlich-det}
@@ -263,12 +266,12 @@ Under this action, the four Ehlich blocks of $b_{51}$ in Corollary~\ref{cor:ehli
 Crucially, $\Z_5$ fixes every Ehlich block $\mathcal{B}_c$ setwise while $\Z_3$ permutes $(\mathcal{B}_0, \mathcal{B}_1, \mathcal{B}_2)$ cyclically and fixes $\mathcal{B}_3$.
 Consequently, $G_{\mathrm{Ehlich}}$ is itself $\Z_3 \times \Z_5$-invariant, reducing the Gram condition $M M^\top = G_{\mathrm{Ehlich}}$ to a compact system of periodic cross-correlation identities in the group algebra $\Z[\Z_3 \times \Z_5]$.
 
-Table~\ref{tab:generators} gives all $43$ generator vectors ($179$ bits) of our world-record matrix $M_{51}$ verbatim, making the construction completely self-contained.
+Table~\ref{tab:generators} gives all $43$ generator vectors ($179$ bits) of the witness matrix $M_{51}$ verbatim, making the construction completely self-contained.
 Figure~\ref{fig:matrix-gram} displays the resulting $51 \times 51$ sign matrix $M_{51}$, its reordered row Gram matrix $P M_{51} M_{51}^\top P^\top = G_{\mathrm{Ehlich}}([15,15,15,6])$, and its natural-order column Gram matrix $M_{51}^\top M_{51}$.
 
 \begin{table}[t]
 \centering
-\caption{Complete $179$-bit $\Z_3 \times \Z_5$ generator table for the world-record matrix $M_{51}$ via equation~\eqref{eq:z3z5-recon}. Each string lists $B_{p,q,d}[0\dots\ell-1]$ with \texttt{+} $= +1$ and \texttt{-} $= -1$.}\label{tab:generators}
+\caption{Complete $179$-bit $\Z_3 \times \Z_5$ generator table for the witness matrix $M_{51}$ via equation~\eqref{eq:z3z5-recon}. Each string lists $B_{p,q,d}[0\dots\ell-1]$ with \texttt{+} $= +1$ and \texttt{-} $= -1$.}\label{tab:generators}
 \vspace{4pt}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -288,7 +291,7 @@ $4$ & \texttt{-{}-+++} & \texttt{+-{}-{}-{}-} & \texttt{-++-+} & \texttt{+} & \t
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_matrix_gram_structure.pdf}
-\caption{Visual structure of the world-record witness $M_{51}$. (a)~Sign matrix $M_{51}$ with dashed lines separating the five $\Z_3 \times \Z_5$ orbits ($15, 15, 15, 1, 5$) and dotted lines marking $5 \times 5$ circulant subblocks. (b)~Row Gram matrix reordered into the four Ehlich blocks $[15, 15, 15, 6]$, exhibiting exact values $51$ (diagonal), $+3$ (intra-block), and $-1$ (inter-block). (c)~Column Gram matrix $M_{51}^\top M_{51}$ in natural order, whose off-diagonal entries take all four values $\{-3, -1, +1, +3\}$.}\label{fig:matrix-gram}
+\caption{Visual structure of the witness matrix $M_{51}$. (a)~Sign matrix $M_{51}$ with dashed lines separating the five $\Z_3 \times \Z_5$ orbits ($15, 15, 15, 1, 5$) and dotted lines marking $5 \times 5$ circulant subblocks. (b)~Row Gram matrix reordered into the four Ehlich blocks $[15, 15, 15, 6]$, exhibiting exact values $51$ (diagonal), $+3$ (intra-block), and $-1$ (inter-block). (c)~Column Gram matrix $M_{51}^\top M_{51}$ in natural order, whose off-diagonal entries take all four values $\{-3, -1, +1, +3\}$.}\label{fig:matrix-gram}
 \end{figure}
 
 \section{Non-Self-Duality and Hadamard Inequivalence of \texorpdfstring{$M_{51}$}{M51} and \texorpdfstring{$M_{51}^\top$}{M51 Transpose}}\label{sec:inequiv}
@@ -369,7 +372,7 @@ Our Lean library \texttt{Hadamard51} uses Lean~4.37.0's native \texttt{module} s
     \sum_{j=0}^{50} \mathrm{entry}(a, j)\,\mathrm{entry}(b, j)\,\mathrm{entry}(c, j)\,\mathrm{entry}(d, j) &= 51 - 2\cdot\mathrm{pop64}(a \oplus b \oplus c \oplus d).
   \end{align*}
   The first identity certifies $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}$ (\texttt{\small M\_51\_gram}) and $\degthree(M_{51}^\top; i)$ via kernel \texttt{decide}; the second certifies both $P_4(M_{51}^\top; 45, 46, 47, 49) = 21$ and $P_4(M_{51}; a, b, c, d) = 3$ for all distinct $a,b,c,d \in \{45,\dots,50\}$.
-  Combining \texttt{\small M\_51\_gram} and \texttt{\small ehlich\_det\_51} with \texttt{\small det\_mul} and \texttt{\small det\_transpose} yields $\abs{\det M_{51}} = 2^{98} \cdot 3^{29}$ and the main existential record theorem in Table~\ref{tab:axioms}.
+  Combining \texttt{\small M\_51\_gram} and \texttt{\small ehlich\_det\_51} with \texttt{\small det\_mul} and \texttt{\small det\_transpose} yields $\abs{\det M_{51}} = 2^{98} \cdot 3^{29}$ and the main existential determinant theorem in Table~\ref{tab:axioms}.
   Finally, \texttt{\small M\_51\_eq\_generated} certifies entry-by-entry agreement with the $179$-bit $\Z_3 \times \Z_5$ formula~\eqref{eq:z3z5-recon}, while \texttt{\small lean/bind.py} checks byte-for-byte sync with the witness files.
 \end{enumerate}
 
@@ -390,8 +393,8 @@ Certified Lean Theorem & Mathematical Statement & Axiom Footprint \\
 \texttt{pop64\_eq\_bitCount} & Soundness of $64$-bit SWAR popcount & \texttt{[propext, Classical.choice, Quot.sound]} \\
 \texttt{M\_51\_gram} & $M_{51} M_{51}^\top = G_{\mathrm{Ehlich}}([15,15,15,6])$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
 \texttt{M\_51\_abs\_det} & $\abs{\det M_{51}} = 2^{98}\cdot 3^{29}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
-\texttt{exists\_hadamard\_maxdet\_record\_n51} & Record $> 2^{50} D_{\mathrm{Caltech}}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
-\texttt{exists\_inequivalent\_transpose\_n51} & $M_{51}^\top$ record and $M_{51} \not\sim_H M_{51}^\top$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{exists\_hadamard\_maxdet\_record\_n51} & Witness $> 2^{50} D_{\mathrm{Caltech}}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{exists\_inequivalent\_transpose\_n51} & $M_{51}^\top$ det.\ and $M_{51} \not\sim_H M_{51}^\top$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
 \texttt{M\_51\_eq\_generated} & $179$-bit $\Z_3 \times \Z_5$ generation & \texttt{[propext, Classical.choice, Quot.sound]} \\
 \bottomrule
 \end{tabular}
@@ -427,17 +430,17 @@ Stack & Implementation & Determinant Method & Runtime \\
 
 \section{Structural Landscape for \texorpdfstring{$n \equiv 3 \pmod{4}$ ($47 \le n \le 119$)}{n = 3 (mod 4) (47 <= n <= 119)} and Open Targets}\label{sec:landscape}
 
-To situate the $n = 51$ breakthrough within the broader $n \equiv 3 \pmod{4}$ frontier ($47 \le n \le 119$), we summarize the results of an external exact computational audit (outside the Lean~4 formalization of Section~\ref{sec:verification}) covering the structural obstructions of classical bordered-circulant constructions and an algebraic census of group-invariant Ehlich designs.
+To situate the $n = 51$ construction within the broader $n \equiv 3 \pmod{4}$ frontier ($47 \le n \le 119$), we summarize the results of an external exact computational audit (outside the Lean~4 formalization of Section~\ref{sec:verification}) covering the structural obstructions of classical bordered-circulant constructions and an algebraic census of group-invariant Ehlich designs.
 
 \subsection{Why Bordered \texorpdfstring{$2$}{2}-Circulant Constructions Saturate at \texorpdfstring{$R_E \approx 0.84\text{--}0.88$}{RE = 0.84-0.88}}
 
-Across orders $n \in \{51, 55, 67, 71, 75, 79, 83, 87, 91, 95, 99, 103, 107, 111, 115, 119\}$, existing records prior to this work were dominated by bordered $2$-circulant constructions (Types~0, 1, 2, 3) built from two $\pm 1$ sequences $a, b$ of length $v = (n - 1)/2$ with periodic autocorrelation sum $p(s) = \mathrm{PAF}_a(s) + \mathrm{PAF}_b(s)$:
+Across $n \in \{51, 55, 67, 71, 75, 79, 83, 87, 91, 95, 99, 103, 107, 111, 115, 119\}$, published benchmarks prior to late~2026 were dominated by bordered $2$-circulant constructions (Types~0, 1, 2, 3) built from two $\pm 1$ sequences $a, b$ of length $v = (n - 1)/2$ with periodic autocorrelation sum $p(s) = \mathrm{PAF}_a(s) + \mathrm{PAF}_b(s)$:
 \begin{itemize}[leftmargin=1.8em,itemsep=2pt]
   \item \textbf{Exact PAF saturation (Types~0, 1, 3):} For $n \equiv 3 \pmod{4}$, $v$ is odd and $p(s) \equiv 2 \pmod{4}$, so the closest possible lags to zero are $p(s) \in \{-2, +2\}$. Direct audit of Orrick's witnesses ($55 \le n \le 99$)~\cite{OrrickWeb} and all five Caltech Oct~2026 witnesses ($n \in \{103, 107, 111, 115, 119\}$, each having row-sum pair $(1, 7)$ or $(7, 1)$ and exactly $k = 6$ lags at $+2$)~\cite{ButbaiaGukov2026} confirms that every one already sits at the exact global ceiling of the $p(s) \in \{-2, +2\}$ spectral objective (zero gap to the spectral optimum).
   \item \textbf{Type~2 comb conservation and strict local optimality:} Bordered $2$-circulant Type~2 (cross-correlated) matrices face an exact comb conservation law above $n = 51$. Furthermore, exact $1$-flip and $2$-flip Sherman--Morrison neighborhood audits confirm that every archived Orrick and Caltech witness is a strict $1$-flip and $2$-flip local maximum in the unconstrained $\{-1,+1\}^{n \times n}$ space (maximum $1$-flip multiplier $\le 0.9889$, maximum top-$80$ $2$-flip multiplier $\le 0.9784$).
   \item \textbf{Other non-Ehlich families:} Similarly, $3$-bordered Goethals--Seidel designs have achievable $p(s) \in \{-4, 0\}$ ceilings lying $11.7\%$--$17.1\%$ below current records, and $p$-bordered Abelian group-circulant matrices ($\Z_2^d \times \Z_k$, which include Orrick's $n = 47$ conference construction at $p=3, d=2, k=11$, $R_E = 0.9239$) lose skew-conference cancellation when $k + 1 \not\equiv 0 \pmod{4}$.
 \end{itemize}
-Consequently, breaking past the $R_E \approx 0.85\text{--}0.88$ ceiling at $n \equiv 3 \pmod{4}$ requires transitioning to exact (or near-exact) Ehlich block-Gram designs, as achieved here at $n = 51$.
+Consequently, breaking past the $R_E \approx 0.85\text{--}0.88$ ceiling at $n \equiv 3 \pmod{4}$ requires transitioning to exact (or near-exact) block-Gram designs, as realized here by $M_{51}$ and by \texttt{kgrey}'s $3 \times 17$ circulant construction at $n = 51$.
 
 \subsection{Algebraic Census of Group-Invariant Ehlich Designs and Open Frobenius Targets}
 
@@ -457,9 +460,9 @@ Systematic exact enumeration across $47 \le n \le 119$ yields a sharp dichotomy:
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}cllcccl@{}}
 \toprule
-Order $n$ & Ehlich Partition & Group & Target $R_E$ & vs.\ 2026 WR & Space & Status \\
+Order $n$ & Ehlich Partition & Group & Target $R_E$ & vs.\ Oct 2026 & Space & Status \\
 \midrule
-$51$ & $[15, 15, 15, 6]$ & $\Z_3 \times \Z_5$ & $0.953675$ & $+8.67\%$ & $2^{88}$ & \textbf{Solved (This work)} \\
+$51$ & $[15, 15, 15, 6]$ & $\Z_3 \times \Z_5$ & $0.953675$ & $+8.67\%$ & $2^{88}$ & \textbf{Solved (Lean~4)} \\
 $59$ & $[14, 14, 14, 17]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.965304$ & landmark & $2^{104}$ & Solved (Tamura~\cite{Tamura2006}) \\
 \midrule
 $71$ & $[14, 14, 14, 29]$ & $\Z_7 \rtimes_2 \Z_3$ & $0.950211$ & $+7.93\%$ & $2^{148}$ & Open (Stage-1 verified) \\
@@ -473,7 +476,7 @@ $107$ & $[13, 16, 26, 26, 26]$ & $\Z_{13} \rtimes_3 \Z_3$ & $0.982661$ & $+16.36
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/fig3_ehlich_landscape_3mod4.pdf}
-\caption{Ehlich ratio $R_E = D / E_n$ across orders $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$). Prior bordered $2$-circulant records (Orrick 2019 and Butbaia--Gukov et al.\ Oct 2026) cluster inside the shaded PAF-saturated regime ($0.84 \le R_E \le 0.88$). Our $n = 51$ witness $M_{51}$ jumps $+8.67\%$ into the $R_E > 0.95$ Ehlich regime alongside $n = 59$ and $n = 63$; hollow triangles mark the three open algebraically feasible $g = 3$ Frobenius targets at $n = 71, 87, 107$.}\label{fig:landscape}
+\caption{Ehlich ratio $R_E = D / E_n$ across orders $n \equiv 3 \pmod{4}$ ($47 \le n \le 119$). Prior bordered $2$-circulant benchmarks (Orrick 2019 and Butbaia--Gukov et al.\ Oct 2026) cluster inside the shaded PAF-saturated regime ($0.84 \le R_E \le 0.88$). Both our Lean-certified $n = 51$ Ehlich witness $M_{51}$ ($R_E = 0.9537$) and \texttt{kgrey}'s Nov~22, 2026 $3 \times 17$ circulant record ($R_E = 0.9617$) rise into the $R_E > 0.95$ regime alongside $n = 59$ and $n = 63$; hollow triangles mark the three open algebraically feasible $g = 3$ Frobenius targets at $n = 71, 87, 107$.}\label{fig:landscape}
 \end{figure}
 
 The exponential jump in Stage-2 search volume from $2^{88}$ ($n = 51$) and $2^{104}$ ($n = 59$) to $2^{148}$--$2^{239}$ ($n = 71, 87, 107$) explains why those three Frobenius targets remain challenging and highlights the value of discovering finer subgroup reductions for $m \ge 7$.
@@ -530,6 +533,11 @@ online archive (2003--2019), \url{https://www.indiana.edu/~maxdet/}.
 G.~Butbaia, J.~Tan, P.~Vipulanandan, X.~Huang, T.~Saunders-A'Court, L.~Fagan, D.~Passaro, M.~Tarquini, and S.~Gukov,
 \emph{New Records for the Hadamard Maximal Determinant Problem},
 preprint, \texttt{arXiv:2608.22518v3} (August 2026; rev.\ October 2026).
+
+\bibitem{EinsteinArenaKgrey2026}
+\texttt{kgrey},
+\emph{Order-$51$ Hadamard Maximal Determinant Witnesses},
+EinsteinArena Problem~27 (Nov~15 and Nov~22, 2026), archived on Leaps in Bounds at \url{https://leapsinbounds.org/constants/hadamard-maxdet-51/}.
 
 \bibitem{Mathlib2020}
 The mathlib Community,

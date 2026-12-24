@@ -110,26 +110,28 @@ def make_fig1(M: np.ndarray, out_path: str) -> None:
 
 
 def make_fig2(out_path: str) -> None:
-    """Fig 2: Order n = 51 world-record progression vs Ehlich theoretical ceilings."""
-    fig, ax = plt.subplots(figsize=(7.6, 4.0))
+    """Fig 2: Order n = 51 determinant comparison vs prior witnesses and Ehlich ceilings."""
+    fig, ax = plt.subplots(figsize=(8.4, 4.1))
 
     labels = [
         "Orrick (2019)\nType 0 bordered\n2-circulant",
         "Butbaia\u2013Gukov et al.\n(Oct 2026, RL)\nType 2 bordered",
         "This Work ($M_{51}$)\n4-block Ehlich\n$[15,15,15,6]$",
+        "kgrey (Nov 22, 2026)\nEinsteinArena #3075\n$3\\times 17$ circulants",
         "4-block Ehlich\noptimal partition\n$[13,13,13,12]$",
         "Ehlich bound\n($s=6$ global max)\n$[9,9,9,8,8,8]$",
     ]
-    ratios = [0.851139, 0.877569, 0.953675, 0.966318, 1.000000]
+    ratios = [0.851139, 0.877569, 0.953675, 0.961673, 0.966318, 1.000000]
     d_labels = [
         r"$1.7241 \times 10^{28}$",
         r"$1.7776 \times 10^{28}$",
         r"$1.9318 \times 10^{28}$",
+        r"$1.9480 \times 10^{28}$",
         r"$1.9574 \times 10^{28}$",
         r"$2.0256 \times 10^{28}$",
     ]
-    colors = ["#6c757d", "#3a86ff", "#c1121f", "#adb5bd", "#343a40"]
-    hatches = ["", "", "", "//", ".."]
+    colors = ["#6c757d", "#3a86ff", "#c1121f", "#2a9d8f", "#adb5bd", "#343a40"]
+    hatches = ["", "", "", "", "//", ".."]
 
     x = np.arange(len(labels))
     bars = ax.bar(x, ratios, width=0.58, color=colors, edgecolor="#111111", linewidth=0.8)
@@ -141,28 +143,28 @@ def make_fig2(out_path: str) -> None:
     # 95% threshold line
     ax.axhline(0.95, color="#c1121f", ls="--", lw=1.0, alpha=0.8)
     ax.text(0.02, 0.9535, r"95% Ehlich threshold ($R_E = 0.95$)", color="#c1121f",
-            fontsize=8.2, style="italic", ha="left", va="bottom")
+            fontsize=8.0, style="italic", ha="left", va="bottom")
 
     for i, (r, dl) in enumerate(zip(ratios, d_labels)):
-        weight = "bold" if i == 2 else "normal"
-        col = "#9b0e18" if i == 2 else "#111111"
+        weight = "bold" if i in (2, 3) else "normal"
+        col = "#9b0e18" if i == 2 else ("#1d6f65" if i == 3 else "#111111")
         ax.text(x[i], r + 0.0055, f"$R_E = {r:.4f}$\n{dl}", ha="center", va="bottom",
-                fontsize=8.0, fontweight=weight, color=col)
+                fontsize=7.6, fontweight=weight, color=col)
 
     # Callout bracket / arrow from Caltech to This Work
     ax.annotate(
-        r"$+8.67\%$ vs. Caltech" + "\n" + r"($+12.05\%$ vs. Orrick)",
-        xy=(1.72, 0.946), xytext=(0.82, 0.992),
-        ha="center", va="center", fontsize=8.3, fontweight="bold", color="#9b0e18",
+        r"$+8.67\%$ vs. Caltech" + "\n" + r"($-0.83\%$ vs. kgrey)",
+        xy=(1.74, 0.945), xytext=(0.86, 0.996),
+        ha="center", va="center", fontsize=8.0, fontweight="bold", color="#9b0e18",
         bbox=dict(boxstyle="round,pad=0.30", fc="#fff3f3", ec="#c1121f", lw=0.85),
         arrowprops=dict(arrowstyle="->", color="#c1121f", lw=1.15, connectionstyle="arc3,rad=-0.10"),
     )
 
-    ax.set_ylim(0.80, 1.045)
+    ax.set_ylim(0.80, 1.048)
     ax.set_ylabel(r"Ehlich Ratio $R_E = D / E_{51}$")
-    ax.set_title(r"Order $n = 51$ Maximal Determinant Progression and Theoretical Ceilings", pad=8)
+    ax.set_title(r"Order $n = 51$ Maximal Determinant Witnesses and Theoretical Ceilings", pad=8)
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8.3)
+    ax.set_xticklabels(labels, fontsize=7.9)
     ax.grid(axis="y", ls=":", lw=0.6, alpha=0.65)
     ax.set_axisbelow(True)
     ax.spines["top"].set_visible(False)
@@ -210,10 +212,12 @@ def make_fig3(out_path: str) -> None:
     ax.scatter(cx, cy, s=44, marker="s", color="#3a86ff", zorder=4,
                label="Butbaia\u2013Gukov et al. (Oct 2026) 2-circulant records")
 
-    # Known non-2-circulant landmarks
+    # Known non-2-circulant landmarks (including kgrey Nov 22 at n=51)
     hx, hy = zip(*high_records)
     ax.scatter(hx, hy, s=56, marker="D", color="#2a9d8f", edgecolor="#111111", lw=0.7, zorder=5,
                label="Prior Ehlich / conference landmarks ($n=47,59,63$)")
+    ax.scatter([51], [0.961673], s=56, marker="P", color="#2a9d8f", edgecolor="#111111", lw=0.7, zorder=6,
+               label=r"kgrey (Nov 22, 2026): $n=51$ $3\times 17$ circulants ($R_E=0.9617$)")
 
     # Open Frobenius targets
     fx = [t[0] for t in open_frob]
@@ -225,10 +229,10 @@ def make_fig3(out_path: str) -> None:
         ax.annotate(lbl, (xn, yn), xytext=(dx, dy), textcoords="offset points",
                     ha="center", va=va, fontsize=7.8, color="#b84327")
 
-    # Headline new world record at n = 51
+    # Lean-certified Ehlich witness at n = 51
     ax.scatter([51], [0.953675], s=140, marker="*", color="#c1121f",
                edgecolor="#111111", lw=0.7, zorder=7,
-               label=r"This work: $n=51$ Ehlich $[15,15,15,6]$ ($R_E=0.9537$)")
+               label=r"This work: $n=51$ Ehlich $[15,15,15,6]$ ($R_E=0.9537$, Lean 4)")
 
     # Vertical jump arrow at n = 51
     ax.annotate(

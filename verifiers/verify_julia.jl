@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 #=
-Independent pure-stdlib Julia verifier for the n = 51 Hadamard maxdet record.
+Independent pure-stdlib Julia verifier for the n = 51 Ehlich Hadamard witness M_51.
 Zero external packages required.
 
 Run:
@@ -12,6 +12,7 @@ const EXPECTED_DET = (BigInt(2) ^ 98) * (BigInt(3) ^ 29)
 const EXPECTED_D = (BigInt(2) ^ 48) * (BigInt(3) ^ 29)
 const CALTECH_OCT_2026_D = parse(BigInt, "17776121037665193653653203125")
 const ORRICK_2019_D = parse(BigInt, "17240748636787425652496176509")
+const KGREY_NOV22_2026_D = parse(BigInt, "19479739192299155866376989705")
 
 ehlich_block(i::Int) = i <= 45 ? div((i - 1) % 15, 5) : 3
 
@@ -111,11 +112,11 @@ function main()
     rem_val == 0 || error("det not divisible by 2^50")
     D_val == EXPECTED_D || error("D(M_51) mismatch")
     D_val == BigInt(2916) * (BigInt(12) ^ 23) || error("2916 * 12^23 factorization mismatch")
-    (D_val > CALTECH_OCT_2026_D && CALTECH_OCT_2026_D > ORRICK_2019_D) || error("Record comparison failed")
+    (KGREY_NOV22_2026_D > D_val && D_val > CALTECH_OCT_2026_D && CALTECH_OCT_2026_D > ORRICK_2019_D) || error("Benchmark ordering failed")
 
     dt = round(time() - t0; digits = 3)
     println("[OK] Direct BigInt Bareiss determinant verified: det(M_51) = +2^98 * 3^29 = $det_M")
-    println("[OK] D(M_51) = $D_val = 2916 * 12^23 > Caltech Oct 2026 > Orrick 2019")
+    println("[OK] D(M_51) = $D_val = 2916 * 12^23 (kgrey Nov 22 > M_51 > Caltech Oct 2026 > Orrick 2019)")
     println("ALL JULIA EXACT CHECKS PASSED in $(dt)s.")
     flush(stdout)
 end

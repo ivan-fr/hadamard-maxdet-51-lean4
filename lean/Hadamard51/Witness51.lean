@@ -5,14 +5,16 @@ public import Hadamard51.EhlichDet
 @[expose] public section
 
 /-!
-# End-to-End Pure-Kernel Verification of the Order-51 Hadamard MaxDet World Record
+# End-to-End Pure-Kernel Verification of an Order-51 Ehlich Block-Gram Matrix
 
 This file verifies purely inside the Lean 4.37.0 kernel (`0 sorry`, `0 axiom`, `0 native_decide`):
 1. Soundness of 64-bit SWAR popcount (`pop64_eq_bitCount`) and 51-bit dot-product / 4-way
    Hadamard product identities (`bitDot_eq_sub_two_pop64`, `bitQuad_eq_sub_two_pop64`).
 2. Exact 4-block Ehlich Gram identity `M_51 * M_51ᵀ = G_Ehlich` (`M_51_gram`).
-3. Main existential world-record theorem `exists_hadamard_maxdet_record_n51`:
-     `|M_51.det| = 2^98 * 3^29 = 2^50 * 19317733870423975124426293248 > 2^50 * 17776121037665193653653203125`.
+3. Main existential determinant theorem `exists_hadamard_maxdet_record_n51`:
+     `|M_51.det| = 2^98 * 3^29 = 2^50 * 19317733870423975124426293248 > 2^50 * 17776121037665193653653203125`
+   (surpassing the published October 2026 Caltech benchmark; see README for prior EinsteinArena /
+   Leaps in Bounds witnesses by `kgrey`, Nov 15 & Nov 22, 2026).
 4. Non-self-duality (`M_51ᵀ * M_51 ≠ M_51 * M_51ᵀ`) and full Hadamard inequivalence
    (`¬ HadamardEquiv M_51 M_51ᵀ`) via signed-permutation invariance of the `|G_ij| = 3`
    degree (`deg3_invariant`) and the 4-way row profile on the unique 6-block (`profile4_invariant`).
@@ -414,7 +416,7 @@ theorem checkEhlichGram51_sound {rows : Array UInt64} (h : checkEhlichGram51 row
       simp only [hij, hbij, ↓reduceIte, hp]
       norm_num
 
-/-! ### 4. The World-Record Witness Matrix `M_51` (Bit-Packed, Bound to `witnesses/M_51.txt`) -/
+/-! ### 4. The Order-51 Witness Matrix `M_51` (Bit-Packed, Bound to `witnesses/M_51.txt`) -/
 
 /-- The 51 rows of `M_51` packed into 51-bit `UInt64` masks (`bit j = 1 ↔ M_51[i,j] = +1`). -/
 def rows51 : Array UInt64 := #[
@@ -458,7 +460,7 @@ def cols51 : Array UInt64 := #[
   0x7f18c6d6b1084, 0x7e318dad6a108, 0x7e631b5ad4210
 ]
 
-/-- The explicit `51 × 51` world-record sign matrix `M_51`. -/
+/-- The explicit `51 × 51` Ehlich block-Gram sign matrix `M_51`. -/
 def M_51 : Matrix (Fin 51) (Fin 51) ℤ := matFromRows rows51
 
 lemma M_51_pm1 : ∀ i j, M_51 i j = 1 ∨ M_51 i j = -1 :=
@@ -483,11 +485,12 @@ theorem M_51_abs_det : |M_51.det| = (2 : ℤ) ^ 98 * 3 ^ 29 := by
   have habs := (sq_eq_sq_iff_abs_eq_abs _ _).1 hsq
   rwa [abs_of_nonneg hnonneg] at habs
 
-/-- **Main Existential World-Record Theorem at Order 51:**
+/-- **Main Existential Determinant Theorem at Order 51:**
     There exists a `51 × 51` matrix with entries in `{-1, +1}` whose exact determinant satisfies
       `|M.det| = 2^98 * 3^29 = 2^50 * 19317733870423975124426293248`,
-    strictly beating the October 2026 Caltech record (`2^50 * 17776121037665193653653203125`)
-    by `+8.672380%`. -/
+    strictly beating the October 2026 Caltech published benchmark (`2^50 * 17776121037665193653653203125`)
+    by `+8.672380%`. (Not the overall world record; `kgrey` reached `2^50 * 19479739192299155866376989705`
+    on EinsteinArena on November 22, 2026.) -/
 theorem exists_hadamard_maxdet_record_n51 :
     ∃ M : Matrix (Fin 51) (Fin 51) ℤ,
       (∀ i j, M i j = 1 ∨ M i j = -1) ∧
@@ -822,8 +825,8 @@ theorem M_51_not_hadamardEquiv_transpose : ¬ HadamardEquiv M_51 M_51ᵀ := by
     (fun h => by have := σ.injective h; simp at this)
   exact hne hp.symm
 
-/-- **Second Hadamard-Inequivalent World-Record Witness Theorem:**
-    `M_51ᵀ` is a `±1` matrix achieving the exact same world-record determinant `2^98 * 3^29`,
+/-- **Second Hadamard-Inequivalent Witness Theorem:**
+    `M_51ᵀ` is a `±1` matrix achieving the exact same determinant `2^98 * 3^29`,
     yet `M_51ᵀ * M_51 ≠ M_51 * M_51ᵀ` and `¬ HadamardEquiv M_51 M_51ᵀ`. -/
 theorem exists_inequivalent_transpose_n51 :
     (∀ i j, M_51ᵀ i j = 1 ∨ M_51ᵀ i j = -1) ∧

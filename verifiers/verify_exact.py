@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent zero-dependency exact verifier for the n = 51 Hadamard maxdet record.
+"""Independent zero-dependency exact verifier for the n = 51 Ehlich Hadamard witness M_51.
 
 Checks:
   1. SHA-256 checksums of witnesses/M_51.txt and witnesses/M_51_generators.json.
@@ -9,7 +9,7 @@ Checks:
   5. Non-self-duality M_51^T * M_51 != M_51 * M_51^T and true Hadamard inequivalence
      of M_51 and M_51^T via the 4-way row profile on the unique 6-block.
   6. Direct exact fraction-free Bareiss integer determinant of M_51 (no Gram shortcut).
-  7. Exact comparison against Caltech Oct 2026, Orrick 2019, and Ehlich's s = 6 bound.
+  7. Exact comparison against Caltech Oct 2026, Orrick 2019, kgrey Nov 2026, and Ehlich's s = 6 bound.
 """
 
 from collections import Counter
@@ -26,6 +26,7 @@ EXPECTED_DET = (2 ** 98) * (3 ** 29)
 EXPECTED_D = (2 ** 48) * (3 ** 29)
 CALTECH_OCT_2026_D = 17776121037665193653653203125
 ORRICK_2019_D = 17240748636787425652496176509
+KGREY_NOV22_2026_D = 19479739192299155866376989705
 
 
 def sha256_file(path: str) -> str:
@@ -172,21 +173,23 @@ def main() -> int:
     print(f"[OK] Normalized determinant D(M_51) = |det|/2^50 = {D_val} = 2916 * 12^23")
 
     # 7. Exact benchmark comparison & Ehlich s = 6 bound
-    assert D_val > CALTECH_OCT_2026_D > ORRICK_2019_D
+    assert KGREY_NOV22_2026_D > D_val > CALTECH_OCT_2026_D > ORRICK_2019_D
     getcontext().prec = 60
     ehlich_sq_num = (48 ** 45) * (84 ** 3) * (80 ** 3) * 53
     assert ehlich_sq_num % 140 == 0
     ehlich_D = Decimal(ehlich_sq_num // 140).sqrt() / Decimal(2 ** 50)
     ratio_new = Decimal(D_val) / ehlich_D
+    ratio_kgrey = Decimal(KGREY_NOV22_2026_D) / ehlich_D
     ratio_cal = Decimal(CALTECH_OCT_2026_D) / ehlich_D
     ratio_orr = Decimal(ORRICK_2019_D) / ehlich_D
     gain_cal = (Decimal(D_val) / Decimal(CALTECH_OCT_2026_D) - 1) * 100
     gain_orr = (Decimal(D_val) / Decimal(ORRICK_2019_D) - 1) * 100
+    gap_kgrey = (1 - Decimal(D_val) / Decimal(KGREY_NOV22_2026_D)) * 100
     assert ratio_new > Decimal("0.953674") and ratio_new < Decimal("0.953676")
 
     dt = time.perf_counter() - t0
-    print(f"[OK] Ehlich ratio R_E = {ratio_new:.6f} (Caltech Oct 2026: {ratio_cal:.6f}, Orrick 2019: {ratio_orr:.6f})")
-    print(f"[OK] Relative gain: +{gain_cal:.6f}% vs Caltech Oct 2026, +{gain_orr:.6f}% vs Orrick 2019")
+    print(f"[OK] Ehlich ratio R_E = {ratio_new:.6f} (kgrey Nov 22: {ratio_kgrey:.6f}, Caltech Oct 2026: {ratio_cal:.6f}, Orrick 2019: {ratio_orr:.6f})")
+    print(f"[OK] Relative vs benchmarks: +{gain_cal:.6f}% vs Caltech Oct 2026, +{gain_orr:.6f}% vs Orrick 2019 (-{gap_kgrey:.6f}% below kgrey Nov 22)")
     print(f"ALL PYTHON EXACT CHECKS PASSED in {dt:.3f}s.")
     return 0
 

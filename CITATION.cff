@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this verified witness matrix, independent verifiers, or Lean 4 formal proof, please cite this work as below."
-title: "A New World Record for the Hadamard Maximal Determinant Problem at Order 51 with End-to-End Formal Verification in Lean 4"
-version: "1.0.1"
-date-released: "2026-12-23"
+title: "End-to-End Lean 4 Formal Verification of a Compact Order-51 Ehlich Block-Gram Matrix (|det M_51| = 2^98 * 3^29) and Its Hadamard-Inequivalent Transpose"
+version: "1.1.0"
+date-released: "2026-12-24"
 license: MIT
 authors:
   - family-names: "Bešević"

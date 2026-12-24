@@ -1,5 +1,5 @@
 /*
- * Independent standalone C99 verifier for the n = 51 Hadamard maxdet record.
+ * Independent standalone C99 verifier for the n = 51 Ehlich Hadamard witness M_51.
  *
  * Compile:
  *   cc -O3 -std=c99 -Wall -Wextra -Werror verifiers/verify_c99.c -o verify_c99
